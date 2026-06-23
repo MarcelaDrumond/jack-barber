@@ -1,0 +1,130 @@
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, Alert } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { SettingsStackParamList } from '../../navigation/params';
+import { theme } from '../../design/theme';
+import { CurrencyInput } from '../../components/CurrencyInput';
+import { getDb } from '../../db/client';
+import { generateId } from '../../utils/uuid';
+
+type Props = NativeStackScreenProps<SettingsStackParamList, 'ServiceForm'>;
+
+export default function ServiceFormScreen({ route, navigation }: Props) {
+  const serviceId = route.params?.serviceId;
+  const isEdit = !!serviceId;
+
+  const [nome, setNome]                 = useState('');
+  const [duracaoMin, setDuracaoMin]     = useState('30');
+  const [valorPadrao, setValorPadrao]   = useState(0);
+  const [saving, setSaving]             = useState(false);
+
+  useEffect(() => {
+    if (!isEdit) return;
+    const load = async () => {
+      const db = getDb();
+      const row = await db.getFirstAsync<{ nome: string; duracao_min: number; valor_padrao: number }>(
+        `SELECT nome, duracao_min, valor_padrao FROM services WHERE id=?`, [serviceId]
+      );
+      if (row) { setNome(row.nome); setDuracaoMin(String(row.duracao_min)); setValorPadrao(row.valor_padrao); }
+    };
+    load();
+  }, [isEdit, serviceId]);
+
+  const handleSave = async () => {
+    if (!nome.trim()) { Alert.alert('Atenção', 'Nome é obrigatório.'); return; }
+    setSaving(true);
+    try {
+      const db = getDb();
+      if (isEdit) {
+        await db.runAsync(
+          `UPDATE services SET nome=?, duracao_min=?, valor_padrao=?,
+           atualizado_em=strftime('%Y-%m-%dT%H:%M:%SZ','now'), sync_status='pending'
+           WHERE id=?`,
+          [nome.trim(), parseInt(duracaoMin) || 30, valorPadrao, serviceId]
+        );
+      } else {
+        await db.runAsync(
+          `INSERT INTO services (id, nome, duracao_min, valor_padrao) VALUES (?,?,?,?)`,
+          [generateId(), nome.trim(), parseInt(duracaoMin) || 30, valorPadrao]
+        );
+      }
+      navigation.goBack();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = () => {
+    Alert.alert('Excluir serviço', 'Tem certeza?', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Excluir', style: 'destructive', onPress: async () => {
+        const db = getDb();
+        await db.runAsync(`DELETE FROM services WHERE id=?`, [serviceId]);
+        navigation.goBack();
+      }},
+    ]);
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.field}>
+          <Text style={styles.label}>Nome do serviço *</Text>
+          <TextInput
+            style={styles.input} value={nome} onChangeText={setNome}
+            placeholder="Ex: Corte masculino" placeholderTextColor={theme.colors.textMuted}
+            autoFocus selectionColor={theme.colors.gold}
+          />
+        </View>
+        <View style={styles.field}>
+          <Text style={styles.label}>Duração (minutos)</Text>
+          <TextInput
+            style={styles.input} value={duracaoMin} onChangeText={setDuracaoMin}
+            keyboardType="number-pad" placeholderTextColor={theme.colors.textMuted}
+            selectionColor={theme.colors.gold}
+          />
+        </View>
+        <CurrencyInput label="Valor padrão" valueCentavos={valorPadrao} onChangeCentavos={setValorPadrao} />
+      </ScrollView>
+      <View style={styles.footer}>
+        {isEdit && (
+          <TouchableOpacity style={styles.deleteBtn} onPress={handleDelete}>
+            <Text style={styles.deleteBtnText}>Excluir</Text>
+          </TouchableOpacity>
+        )}
+        <TouchableOpacity
+          style={[styles.saveBtn, saving && styles.disabled]}
+          onPress={handleSave} disabled={saving}
+        >
+          <Text style={styles.saveBtnText}>{saving ? 'Salvando...' : 'Salvar'}</Text>
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.colors.bgPrimary },
+  content: { padding: theme.spacing.md, gap: theme.spacing.md },
+  field: { gap: 6 },
+  label: { fontFamily: theme.fonts.body, fontSize: theme.fontSize.sm, color: theme.colors.textSecondary },
+  input: {
+    backgroundColor: theme.colors.bgInput, borderRadius: theme.radius.md,
+    borderWidth: 1, borderColor: theme.colors.border,
+    paddingHorizontal: theme.spacing.md, paddingVertical: 12,
+    color: theme.colors.textPrimary, fontFamily: theme.fonts.body, fontSize: theme.fontSize.md,
+  },
+  footer: { padding: theme.spacing.md, flexDirection: 'row', gap: 10 },
+  saveBtn: {
+    flex: 1, backgroundColor: theme.colors.gold, borderRadius: theme.radius.full,
+    paddingVertical: 14, alignItems: 'center',
+  },
+  saveBtnText: { fontFamily: theme.fonts.bodyBold, fontSize: theme.fontSize.md, color: '#000' },
+  disabled: { opacity: 0.5 },
+  deleteBtn: {
+    borderWidth: 1, borderColor: theme.colors.danger, borderRadius: theme.radius.full,
+    paddingVertical: 14, paddingHorizontal: 20, alignItems: 'center',
+  },
+  deleteBtnText: { fontFamily: theme.fonts.bodySemiBold, fontSize: theme.fontSize.md, color: theme.colors.danger },
+});

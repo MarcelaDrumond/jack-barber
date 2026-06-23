@@ -1,0 +1,67 @@
+{
+  "expo": {
+    "name": "Jack Barber",
+    "slug": "jack-barber",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#000000"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.jackbarber.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Usado para digitalizar documentos no backup.",
+        "UIBackgroundModes": [
+          "fetch",
+          "remote-notification"
+        ]
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#000000"
+      },
+      "package": "com.jackbarber.app",
+      "permissions": [
+        "NOTIFICATIONS",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "plugins": [
+      "expo-font",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#D4AF37",
+          "sounds": [],
+          "androidMode": "default",
+          "androidCollapsedTitle": "Jack Barber"
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#000000",
+          "image": "./assets/logo.png",
+          "imageWidth": 280
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "47dbab65-ea7e-43de-b588-577d5adc5ab8"
+      }
+    }
+  }
+}
