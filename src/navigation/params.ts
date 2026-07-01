@@ -5,6 +5,7 @@ export type RootStackParamList = {
   ModalVariableExpense:       undefined;
   ModalVariableExpenseEdit:   { expenseId: string };
   ModalSaleDetail:            { saleId: string };
+  ModalSaleEdit:              { saleId: string };
   ModalNotifications:         undefined;
 };
 
@@ -24,6 +25,7 @@ export type DashboardStackParamList = {
 export type PDVStackParamList = {
   PDVIndex:    undefined;
   SaleSuccess: { saleId: string; totalCentavos: number };
+  Vendas:      undefined;
 };
 
 export type CaixaStackParamList = {

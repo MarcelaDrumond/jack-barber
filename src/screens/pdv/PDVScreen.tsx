@@ -97,10 +97,16 @@ export default function PDVScreen() {
         {/* Header */}
         <View style={styles.header}>
           <Text style={styles.headerTitle}>PDV</Text>
-          <TouchableOpacity style={styles.fabExpense} onPress={openVariableExpenseModal}>
-            <Ionicons name="remove-circle-outline" size={22} color={theme.colors.danger} />
-            <Text style={styles.fabLabel}>Saída</Text>
-          </TouchableOpacity>
+          <View style={styles.headerActions}>
+            <TouchableOpacity style={styles.fabExpense} onPress={() => nav.navigate('Vendas')}>
+              <Ionicons name="receipt-outline" size={22} color={theme.colors.gold} />
+              <Text style={[styles.fabLabel, { color: theme.colors.gold }]}>Vendas</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.fabExpense} onPress={openVariableExpenseModal}>
+              <Ionicons name="remove-circle-outline" size={22} color={theme.colors.danger} />
+              <Text style={styles.fabLabel}>Saída</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Tab Serviços / Produtos / Extra */}
@@ -253,6 +259,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1, borderBottomColor: theme.colors.border,
   },
   headerTitle: { fontFamily: theme.fonts.title, fontSize: theme.fontSize.xl, color: theme.colors.gold },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   fabExpense: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   fabLabel: { fontFamily: theme.fonts.body, fontSize: theme.fontSize.sm, color: theme.colors.danger },
   tabBar: { flexDirection: 'row', backgroundColor: theme.colors.bgSecondary, margin: 12, borderRadius: theme.radius.md },

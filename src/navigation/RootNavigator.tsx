@@ -15,6 +15,7 @@ import DashboardScreen         from '../screens/dashboard/DashboardScreen';
 import InsightDetailScreen     from '../screens/dashboard/InsightDetailScreen';
 import PDVScreen               from '../screens/pdv/PDVScreen';
 import SaleSuccessScreen       from '../screens/pdv/SaleSuccessScreen';
+import VendasScreen            from '../screens/pdv/VendasScreen';
 import CaixaScreen             from '../screens/caixa/CaixaScreen';
 import CaixaDetailScreen       from '../screens/caixa/CaixaDetailScreen';
 import SaidasAvulsasScreen     from '../screens/caixa/SaidasAvulsasScreen';
@@ -37,6 +38,7 @@ import GoalSettingsScreen      from '../screens/settings/GoalSettingsScreen';
 import VariableExpenseModal     from '../screens/modals/VariableExpenseModal';
 import VariableExpenseEditModal from '../screens/modals/VariableExpenseEditModal';
 import SaleDetailModal          from '../screens/modals/SaleDetailModal';
+import SaleEditModal            from '../screens/modals/SaleEditModal';
 import NotificationsModal       from '../screens/modals/NotificationsModal';
 import { ToastOverlay }        from '../components/Toast';
 
@@ -65,9 +67,10 @@ function PDVStack() {
   const S = Stack();
   return (
     <S.Navigator screenOptions={DARK_HEADER}>
-      <S.Screen name="PDVIndex"    component={PDVScreen}       options={{ headerShown: false }} />
+      <S.Screen name="PDVIndex"    component={PDVScreen}        options={{ headerShown: false }} />
       <S.Screen name="SaleSuccess" component={SaleSuccessScreen}
                 options={{ presentation: 'transparentModal', headerShown: false }} />
+      <S.Screen name="Vendas"      component={VendasScreen}     options={{ title: 'Vendas Registradas' }} />
     </S.Navigator>
   );
 }
@@ -178,6 +181,7 @@ export function RootNavigator() {
           <Root.Screen name="ModalVariableExpense"     component={VariableExpenseModal}     options={{ title: 'Saída Avulsa', ...DARK_HEADER }} />
           <Root.Screen name="ModalVariableExpenseEdit" component={VariableExpenseEditModal} options={{ title: 'Editar Saída', ...DARK_HEADER }} />
           <Root.Screen name="ModalSaleDetail"          component={SaleDetailModal}          options={{ title: 'Detalhe da Venda', ...DARK_HEADER }} />
+          <Root.Screen name="ModalSaleEdit"            component={SaleEditModal}            options={{ title: 'Editar Venda', ...DARK_HEADER }} />
           <Root.Screen name="ModalNotifications"       component={NotificationsModal}       options={{ title: 'Notificações', ...DARK_HEADER }} />
         </Root.Group>
       </Root.Navigator>
