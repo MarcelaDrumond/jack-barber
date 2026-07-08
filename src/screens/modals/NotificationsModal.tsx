@@ -1,11 +1,13 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { theme } from '../../design/theme';
 import { getDb } from '../../db/client';
 import { useUIStore } from '../../store/uiStore';
+import { AnimatedPressable } from '../../components/AnimatedPressable';
+import { EmptyState } from '../../components/EmptyState';
 import type { NotificationRow } from '../../store/types';
 
 const TIPO_ICON: Record<string, string> = {
@@ -42,19 +44,20 @@ export default function NotificationsModal() {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.title}>Notificações</Text>
-        <TouchableOpacity onPress={() => nav.goBack()}>
+        <AnimatedPressable onPress={() => nav.goBack()} haptic="light">
           <Ionicons name="close" size={24} color={theme.colors.textMuted} />
-        </TouchableOpacity>
+        </AnimatedPressable>
       </View>
       <FlatList
         data={items}
         keyExtractor={(i) => i.id}
         contentContainerStyle={styles.list}
-        ListEmptyComponent={<Text style={styles.empty}>Sem notificações.</Text>}
+        ListEmptyComponent={<EmptyState message="Sem notificações." />}
         renderItem={({ item }) => (
-          <TouchableOpacity
+          <AnimatedPressable
             style={[styles.item, !item.lida && styles.unread]}
             onPress={() => markRead(item.id, item.lida)}
+            haptic="selection"
           >
             <View style={[styles.iconWrap, { backgroundColor: TIPO_COLOR[item.tipo] + '22' }]}>
               <Ionicons name={TIPO_ICON[item.tipo] as any} size={18} color={TIPO_COLOR[item.tipo]} />
@@ -64,7 +67,7 @@ export default function NotificationsModal() {
               <Text style={styles.msg} numberOfLines={2}>{item.mensagem}</Text>
             </View>
             {!item.lida && <View style={styles.dot} />}
-          </TouchableOpacity>
+          </AnimatedPressable>
         )}
       />
     </SafeAreaView>

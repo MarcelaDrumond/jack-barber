@@ -1,9 +1,11 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, Image, Dimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/params';
 import { theme } from '../../design/theme';
+import { AnimatedPressable } from '../../components/AnimatedPressable';
+import { FadeInView } from '../../components/FadeInView';
 
 type Props = { navigation: NativeStackNavigationProp<RootStackParamList, 'OnboardingWelcome'> };
 
@@ -12,7 +14,7 @@ const { width } = Dimensions.get('window');
 export default function OnboardingWelcomeScreen({ navigation }: Props) {
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.content}>
+      <FadeInView style={styles.content}>
         <View style={styles.logoWrap}>
           <Image
             source={require('../../../assets/logo.png')}
@@ -35,15 +37,15 @@ export default function OnboardingWelcomeScreen({ navigation }: Props) {
             </View>
           ))}
         </View>
-      </View>
+      </FadeInView>
       <View style={styles.footer}>
-        <TouchableOpacity
+        <AnimatedPressable
           style={styles.btn}
           onPress={() => navigation.navigate('OnboardingSetup')}
-          activeOpacity={0.8}
+          haptic="light"
         >
           <Text style={styles.btnText}>Começar agora</Text>
-        </TouchableOpacity>
+        </AnimatedPressable>
         <Text style={styles.hint}>Tradição · Estilo · Respeito</Text>
       </View>
     </SafeAreaView>

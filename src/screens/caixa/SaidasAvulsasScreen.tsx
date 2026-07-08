@@ -1,7 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import {
-  View, Text, StyleSheet, FlatList,
-  TouchableOpacity, Alert,
+  View, Text, StyleSheet, FlatList, Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -12,6 +11,9 @@ import { getDb } from '../../db/client';
 import { formatBRL } from '../../utils/currency';
 import { useCashStore } from '../../store/cashStore';
 import { navigateTo } from '../../navigation/navigationRef';
+import { animateListChange } from '../../utils/layoutAnimation';
+import { AnimatedPressable } from '../../components/AnimatedPressable';
+import { EmptyState } from '../../components/EmptyState';
 
 interface VarExpenseRow {
   id: string;
@@ -47,7 +49,7 @@ export default function SaidasAvulsasScreen() {
     } catch {}
   }, []);
 
-  useFocusEffect(load);
+  useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const handleDelete = (item: VarExpenseRow) => {
     Alert.alert(
@@ -63,6 +65,7 @@ export default function SaidasAvulsasScreen() {
             const db = getDb();
             await db.runAsync(`DELETE FROM variable_expenses WHERE id=?`, [item.id]);
             invalidate();
+            animateListChange();
             load();
           },
         },
@@ -76,20 +79,15 @@ export default function SaidasAvulsasScreen() {
         data={items}
         keyExtractor={(i) => i.id}
         contentContainerStyle={styles.list}
-        ListEmptyComponent={
-          <View style={styles.empty}>
-            <Ionicons name="exit-outline" size={48} color={theme.colors.textMuted} />
-            <Text style={styles.emptyText}>Nenhuma saída avulsa registrada.</Text>
-          </View>
-        }
+        ListEmptyComponent={<EmptyState message="Nenhuma saída avulsa registrada." />}
         renderItem={({ item }) => {
           const catColor = CAT_COLOR[item.categoria] ?? '#888';
           return (
             <View style={styles.item}>
-              <TouchableOpacity
+              <AnimatedPressable
                 style={styles.itemBody}
                 onPress={() => navigateTo('ModalVariableExpenseEdit', { expenseId: item.id })}
-                activeOpacity={0.7}
+                haptic="selection"
               >
                 <View style={styles.itemLeft}>
                   <View style={[styles.catBadge, { backgroundColor: catColor + '33' }]}>
@@ -106,14 +104,21 @@ export default function SaidasAvulsasScreen() {
                   </Text>
                 </View>
                 <Text style={styles.valor}>{formatBRL(item.valor)}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
+              </AnimatedPressable>
+              <AnimatedPressable
+                style={styles.editBtn}
+                onPress={() => navigateTo('ModalVariableExpenseEdit', { expenseId: item.id })}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Ionicons name="pencil-outline" size={20} color={theme.colors.gold} />
+              </AnimatedPressable>
+              <AnimatedPressable
                 style={styles.deleteBtn}
                 onPress={() => handleDelete(item)}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
                 <Ionicons name="trash-outline" size={20} color={theme.colors.danger} />
-              </TouchableOpacity>
+              </AnimatedPressable>
             </View>
           );
         }}
@@ -171,6 +176,11 @@ const styles = StyleSheet.create({
     fontFamily: theme.fonts.bodyBold,
     fontSize: theme.fontSize.lg,
     color: theme.colors.danger,
+  },
+  editBtn: {
+    padding: 14,
+    borderLeftWidth: 1,
+    borderLeftColor: theme.colors.border,
   },
   deleteBtn: {
     padding: 14,

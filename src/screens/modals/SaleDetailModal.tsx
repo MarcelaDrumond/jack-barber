@@ -1,13 +1,14 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { theme } from '../../design/theme';
 import { getDb } from '../../db/client';
 import { formatBRL } from '../../utils/currency';
 import { navigateTo } from '../../navigation/navigationRef';
+import { AnimatedPressable } from '../../components/AnimatedPressable';
 import { useUIStore } from '../../store/uiStore';
 import { useCashStore } from '../../store/cashStore';
 import type { SaleRow, SaleItemRow } from '../../store/types';
@@ -30,16 +31,16 @@ export default function SaleDetailModal() {
   const { showToast } = useUIStore();
   const { invalidate } = useCashStore();
 
-  const load = async () => {
+  const load = useCallback(async () => {
     if (!saleId) return;
     const db = getDb();
     const s = await db.getFirstAsync<SaleRow>(`SELECT * FROM sales WHERE id=?`, [saleId]);
     const i = await db.getAllAsync<SaleItemRow>(`SELECT * FROM sale_items WHERE sale_id=?`, [saleId]);
     setSale(s ?? null);
     setItems(i);
-  };
+  }, [saleId]);
 
-  useEffect(() => { load(); }, [saleId]);
+  useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const handleEdit = () => {
     navigateTo('ModalSaleEdit', { saleId });
@@ -57,7 +58,17 @@ export default function SaleDetailModal() {
           onPress: async () => {
             await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
             const db = getDb();
-            await db.runAsync(`DELETE FROM sales WHERE id=?`, [saleId]);
+            await db.withTransactionAsync(async () => {
+              for (const item of items) {
+                if (item.tipo === 'PRODUCT' && item.item_id) {
+                  await db.runAsync(
+                    `UPDATE products SET estoque_qtd = estoque_qtd + ? WHERE id=?`,
+                    [item.quantidade, item.item_id]
+                  );
+                }
+              }
+              await db.runAsync(`DELETE FROM sales WHERE id=?`, [saleId]);
+            });
             invalidate();
             showToast({ message: 'Venda excluída.', type: 'success' });
             nav.goBack();
@@ -73,9 +84,9 @@ export default function SaleDetailModal() {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.title}>Detalhe da Venda</Text>
-        <TouchableOpacity onPress={() => nav.goBack()} style={styles.closeBtn}>
+        <AnimatedPressable onPress={() => nav.goBack()} style={styles.closeBtn} haptic="light">
           <Ionicons name="close" size={24} color={theme.colors.textMuted} />
-        </TouchableOpacity>
+        </AnimatedPressable>
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
@@ -106,14 +117,14 @@ export default function SaleDetailModal() {
 
       {/* Ações */}
       <View style={styles.actions}>
-        <TouchableOpacity style={styles.btnEdit} onPress={handleEdit} activeOpacity={0.8}>
+        <AnimatedPressable style={styles.btnEdit} onPress={handleEdit} haptic="light">
           <Ionicons name="pencil-outline" size={18} color={theme.colors.gold} />
           <Text style={styles.btnEditText}>Editar</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.btnDelete} onPress={handleDelete} activeOpacity={0.8}>
+        </AnimatedPressable>
+        <AnimatedPressable style={styles.btnDelete} onPress={handleDelete}>
           <Ionicons name="trash-outline" size={18} color="#fff" />
           <Text style={styles.btnDeleteText}>Excluir</Text>
-        </TouchableOpacity>
+        </AnimatedPressable>
       </View>
     </SafeAreaView>
   );

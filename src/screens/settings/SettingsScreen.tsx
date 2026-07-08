@@ -1,11 +1,13 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { theme } from '../../design/theme';
 import { useUIStore } from '../../store/uiStore';
+import { AnimatedPressable } from '../../components/AnimatedPressable';
+import { FadeInView } from '../../components/FadeInView';
 import type { SettingsStackParamList } from '../../navigation/params';
 
 type Nav = NativeStackNavigationProp<SettingsStackParamList>;
@@ -27,26 +29,28 @@ export default function SettingsScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scroll}>
-        {ITEMS.map((item) => (
-          <TouchableOpacity
-            key={item.screen}
-            style={styles.item}
-            onPress={() => (nav as any).navigate(item.screen)}
-            activeOpacity={0.75}
-          >
-            <View style={styles.iconWrap}>
-              <Ionicons name={item.icon as any} size={22} color={theme.colors.gold} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.itemTitle}>{item.title}</Text>
-              <Text style={styles.itemSub}>{item.sub}</Text>
-            </View>
-            {item.screen === 'Backup' && backupReminderDue && (
-              <View style={styles.dot} />
-            )}
-            <Ionicons name="chevron-forward" size={16} color={theme.colors.textMuted} />
-          </TouchableOpacity>
-        ))}
+        <FadeInView style={{ gap: 8 }}>
+          {ITEMS.map((item) => (
+            <AnimatedPressable
+              key={item.screen}
+              style={styles.item}
+              onPress={() => (nav as any).navigate(item.screen)}
+              haptic="selection"
+            >
+              <View style={styles.iconWrap}>
+                <Ionicons name={item.icon as any} size={18} color={theme.colors.gold} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.itemTitle}>{item.title}</Text>
+                <Text style={styles.itemSub}>{item.sub}</Text>
+              </View>
+              {item.screen === 'Backup' && backupReminderDue && (
+                <View style={styles.dot} />
+              )}
+              <Ionicons name="chevron-forward" size={16} color={theme.colors.textMuted} />
+            </AnimatedPressable>
+          ))}
+        </FadeInView>
       </ScrollView>
     </SafeAreaView>
   );
@@ -57,11 +61,11 @@ const styles = StyleSheet.create({
   scroll: { padding: theme.spacing.md, gap: 8, paddingBottom: 32 },
   item: {
     backgroundColor: theme.colors.bgSecondary, borderRadius: theme.radius.md,
-    padding: theme.spacing.md, flexDirection: 'row', alignItems: 'center', gap: 12,
+    paddingVertical: 10, paddingHorizontal: theme.spacing.sm, flexDirection: 'row', alignItems: 'center', gap: 10,
     borderWidth: 1, borderColor: theme.colors.border,
   },
   iconWrap: {
-    width: 42, height: 42, borderRadius: 21,
+    width: 34, height: 34, borderRadius: 17,
     backgroundColor: theme.colors.gold + '22', alignItems: 'center', justifyContent: 'center',
   },
   itemTitle: { fontFamily: theme.fonts.bodySemiBold, fontSize: theme.fontSize.md, color: theme.colors.textPrimary },

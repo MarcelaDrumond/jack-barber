@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, Alert, Switch } from 'react-native';
+import { View, Text, StyleSheet, TextInput, ScrollView, Alert, Switch } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SettingsStackParamList } from '../../navigation/params';
 import { theme } from '../../design/theme';
 import { CurrencyInput } from '../../components/CurrencyInput';
+import { AnimatedPressable } from '../../components/AnimatedPressable';
 import { getDb } from '../../db/client';
 import { generateId } from '../../utils/uuid';
-import { toLocalMonthString } from '../../utils/date';
+import { toLocalMonthString, localToISO } from '../../utils/date';
 
 type Props = NativeStackScreenProps<SettingsStackParamList, 'FixedCostForm'>;
 
@@ -58,6 +59,13 @@ export default function FixedCostFormScreen({ route, navigation }: Props) {
            atualizado_em=strftime('%Y-%m-%dT%H:%M:%SZ','now'),sync_status='pending' WHERE id=?`,
           [descricao.trim(), tipo, valorPadrao, dia, parseInt(diasAlerta)||3, notifAtiva?1:0, fixedCostId]
         );
+        // Reflete o novo valor em todo ciclo ainda em aberto (pendente ou vencido) deste custo
+        // (senão uma correção de valor não aparece nas contas já criadas em Pendentes/Vencidas).
+        await db.runAsync(
+          `UPDATE expense_cycles SET valor_devido=?, atualizado_em=strftime('%Y-%m-%dT%H:%M:%SZ','now')
+           WHERE fixed_cost_id=? AND status!='PAID'`,
+          [valorPadrao, fixedCostId]
+        );
       } else {
         const newId = generateId();
         await db.runAsync(
@@ -68,7 +76,8 @@ export default function FixedCostFormScreen({ route, navigation }: Props) {
         // Auto-criar ciclo do mês atual para aparecer no dashboard
         const month = toLocalMonthString(new Date());
         const diaRef = dia > 0 ? dia : 28;
-        const venc = `${month}-${String(diaRef).padStart(2,'0')}T00:00:00Z`;
+        const [vy, vm] = month.split('-').map(Number);
+        const venc = localToISO(vy, vm, diaRef, 0, 0, 0, 0);
         const existing = await db.getFirstAsync(
           `SELECT id FROM expense_cycles WHERE fixed_cost_id=? AND mes_ref=?`, [newId, month]
         );
@@ -84,6 +93,21 @@ export default function FixedCostFormScreen({ route, navigation }: Props) {
     } finally { setSaving(false); }
   };
 
+  const handleDelete = () => {
+    Alert.alert(
+      'Excluir custo fixo',
+      `Excluir "${descricao}"? Isso também apaga todo o histórico de ciclos e pagamentos deste custo. Esta ação não pode ser desfeita.`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Excluir', style: 'destructive', onPress: async () => {
+          const db = getDb();
+          await db.runAsync(`DELETE FROM fixed_costs WHERE id=?`, [fixedCostId]);
+          navigation.goBack();
+        }},
+      ]
+    );
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -96,15 +120,24 @@ export default function FixedCostFormScreen({ route, navigation }: Props) {
           <Text style={styles.label}>Tipo</Text>
           <View style={styles.typeRow}>
             {(['EXACT', 'VARIABLE'] as const).map((t) => (
-              <TouchableOpacity key={t} style={[styles.typeBtn, tipo===t && styles.typeBtnActive]} onPress={() => setTipo(t)}>
+              <AnimatedPressable key={t} style={[styles.typeBtn, tipo===t && styles.typeBtnActive]} onPress={() => setTipo(t)} haptic="selection">
                 <Text style={[styles.typeBtnText, tipo===t && styles.typeBtnTextActive]}>
                   {t === 'EXACT' ? 'Valor Fixo' : 'Valor Variável'}
                 </Text>
-              </TouchableOpacity>
+              </AnimatedPressable>
             ))}
           </View>
         </View>
-        {tipo === 'EXACT' && <CurrencyInput label="Valor padrão" valueCentavos={valorPadrao} onChangeCentavos={setValorPadrao} />}
+        <CurrencyInput
+          label={tipo === 'EXACT' ? 'Valor padrão' : 'Valor estimado'}
+          valueCentavos={valorPadrao}
+          onChangeCentavos={setValorPadrao}
+        />
+        {tipo === 'VARIABLE' && (
+          <Text style={styles.labelHint}>
+            Usado como valor de cada novo ciclo mensal criado a partir de agora.
+          </Text>
+        )}
         <View style={styles.switchRow}>
           <View>
             <Text style={styles.label}>Dia de vencimento</Text>
@@ -135,9 +168,14 @@ export default function FixedCostFormScreen({ route, navigation }: Props) {
         </View>
       </ScrollView>
       <View style={styles.footer}>
-        <TouchableOpacity style={[styles.saveBtn, saving && styles.disabled]} onPress={handleSave} disabled={saving}>
+        {isEdit && (
+          <AnimatedPressable style={styles.deleteBtn} onPress={handleDelete} haptic="warning">
+            <Text style={styles.deleteBtnText}>Excluir</Text>
+          </AnimatedPressable>
+        )}
+        <AnimatedPressable style={[styles.saveBtn, saving && styles.disabled]} onPress={handleSave} disabled={saving}>
           <Text style={styles.saveBtnText}>{saving ? 'Salvando...' : 'Salvar'}</Text>
-        </TouchableOpacity>
+        </AnimatedPressable>
       </View>
     </SafeAreaView>
   );
@@ -164,11 +202,16 @@ const styles = StyleSheet.create({
   typeBtnTextActive: { color: theme.colors.gold },
   switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   labelHint: { fontFamily: theme.fonts.body, fontSize: theme.fontSize.xs, color: theme.colors.textMuted, marginTop: 2 },
-  footer: { padding: theme.spacing.md },
+  footer: { padding: theme.spacing.md, flexDirection: 'row', gap: 10 },
   saveBtn: {
-    backgroundColor: theme.colors.gold, borderRadius: theme.radius.full,
+    flex: 1, backgroundColor: theme.colors.gold, borderRadius: theme.radius.full,
     paddingVertical: 14, alignItems: 'center',
   },
   saveBtnText: { fontFamily: theme.fonts.bodyBold, fontSize: theme.fontSize.md, color: '#000' },
   disabled: { opacity: 0.5 },
+  deleteBtn: {
+    borderWidth: 1, borderColor: theme.colors.danger, borderRadius: theme.radius.full,
+    paddingVertical: 14, paddingHorizontal: 20, alignItems: 'center',
+  },
+  deleteBtnText: { fontFamily: theme.fonts.bodySemiBold, fontSize: theme.fontSize.md, color: theme.colors.danger },
 });

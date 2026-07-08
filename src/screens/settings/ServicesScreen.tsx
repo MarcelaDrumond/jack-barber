@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Switch } from 'react-native';
+import { View, Text, StyleSheet, FlatList, Switch } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -7,6 +7,8 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { theme } from '../../design/theme';
 import { getDb } from '../../db/client';
 import { formatBRL } from '../../utils/currency';
+import { AnimatedPressable } from '../../components/AnimatedPressable';
+import { EmptyState } from '../../components/EmptyState';
 import type { ServiceRow } from '../../store/types';
 import type { SettingsStackParamList } from '../../navigation/params';
 
@@ -37,11 +39,7 @@ export default function ServicesScreen() {
         keyExtractor={(i) => i.id}
         contentContainerStyle={styles.list}
         ListEmptyComponent={
-          <View style={styles.empty}>
-            <Ionicons name="cut-outline" size={48} color={theme.colors.textMuted} />
-            <Text style={styles.emptyText}>Nenhum serviço cadastrado.</Text>
-            <Text style={styles.emptyHint}>Toque no + para adicionar.</Text>
-          </View>
+          <EmptyState message="Nenhum serviço cadastrado." hint="Toque no + para adicionar." />
         }
         renderItem={({ item }) => (
           <View style={styles.item}>
@@ -55,18 +53,19 @@ export default function ServicesScreen() {
               trackColor={{ false: '#333', true: theme.colors.gold + '66' }}
               thumbColor={item.ativo ? theme.colors.gold : '#555'}
             />
-            <TouchableOpacity
+            <AnimatedPressable
               onPress={() => nav.navigate('ServiceForm', { serviceId: item.id })}
               style={styles.editBtn}
+              haptic="light"
             >
               <Ionicons name="pencil-outline" size={18} color={theme.colors.textMuted} />
-            </TouchableOpacity>
+            </AnimatedPressable>
           </View>
         )}
       />
-      <TouchableOpacity style={styles.fab} onPress={() => nav.navigate('ServiceForm', {})}>
+      <AnimatedPressable style={styles.fab} onPress={() => nav.navigate('ServiceForm', {})} haptic="light">
         <Ionicons name="add" size={28} color="#000" />
-      </TouchableOpacity>
+      </AnimatedPressable>
     </SafeAreaView>
   );
 }

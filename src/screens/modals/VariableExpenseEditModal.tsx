@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity,
+  View, Text, StyleSheet,
   TextInput, Alert, ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { theme } from '../../design/theme';
 import { CurrencyInput } from '../../components/CurrencyInput';
+import { AnimatedPressable } from '../../components/AnimatedPressable';
 import { getDb } from '../../db/client';
 import { useUIStore } from '../../store/uiStore';
 import { useCashStore } from '../../store/cashStore';
@@ -76,9 +77,9 @@ export default function VariableExpenseEditModal({ route }: Props) {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.title}>Editar Saída</Text>
-        <TouchableOpacity onPress={() => nav.goBack()} style={styles.closeBtn}>
+        <AnimatedPressable onPress={() => nav.goBack()} style={styles.closeBtn} haptic="light">
           <Ionicons name="close" size={24} color={theme.colors.textMuted} />
-        </TouchableOpacity>
+        </AnimatedPressable>
       </View>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.field}>
@@ -97,27 +98,28 @@ export default function VariableExpenseEditModal({ route }: Props) {
           <Text style={styles.label}>Categoria</Text>
           <View style={styles.catGrid}>
             {CATEGORIAS.map((c) => (
-              <TouchableOpacity
+              <AnimatedPressable
                 key={c}
                 style={[styles.catBtn, categoria === c && styles.catBtnActive]}
                 onPress={() => setCategoria(c)}
+                haptic="selection"
               >
                 <Text style={[styles.catText, categoria === c && styles.catTextActive]}>
                   {c.charAt(0) + c.slice(1).toLowerCase()}
                 </Text>
-              </TouchableOpacity>
+              </AnimatedPressable>
             ))}
           </View>
         </View>
       </ScrollView>
       <View style={styles.footer}>
-        <TouchableOpacity
+        <AnimatedPressable
           style={[styles.btn, (saving || valor === 0) && styles.btnDisabled]}
           onPress={handleSave}
           disabled={saving || valor === 0}
         >
           <Text style={styles.btnText}>{saving ? 'Salvando...' : 'Salvar Alteração'}</Text>
-        </TouchableOpacity>
+        </AnimatedPressable>
       </View>
     </SafeAreaView>
   );

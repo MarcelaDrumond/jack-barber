@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Rect, Text as SvgText } from 'react-native-svg';
 import { theme } from '../../design/theme';
 import { getDb } from '../../db/client';
-import { toLocalMonthString } from '../../utils/date';
+import { toLocalMonthString, monthRange } from '../../utils/date';
 import { formatBRL } from '../../utils/currency';
 
 const DAYS  = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
@@ -23,18 +23,19 @@ export default function HeatmapScreen() {
     const load = async () => {
       const db = getDb();
       const month = toLocalMonthString(new Date());
+      const range = monthRange(month);
       const rows = await db.getAllAsync<{ dow: number; hour: number; total: number }>(
-        `SELECT CAST(strftime('%w', data_utc) AS INTEGER) AS dow,
-                CAST(strftime('%H', data_utc) AS INTEGER) AS hour,
+        `SELECT CAST(strftime('%w', data_utc, 'localtime') AS INTEGER) AS dow,
+                CAST(strftime('%H', data_utc, 'localtime') AS INTEGER) AS hour,
                 SUM(total_centavos) AS total
          FROM sales
          WHERE data_utc BETWEEN ? AND ?
            AND id NOT IN (
              SELECT s2.id FROM sales s2
-             JOIN closed_days cd ON substr(s2.data_utc,1,10)=cd.data_utc
+             JOIN closed_days cd ON date(s2.data_utc,'localtime')=cd.data_utc
            )
          GROUP BY dow, hour`,
-        [`${month}-01T00:00:00Z`, `${month}-31T23:59:59Z`]
+        [range.start, range.end]
       );
 
       const newGrid = Array(HOURS.length).fill(null).map(() => Array(7).fill(0));

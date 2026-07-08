@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, Animated } from 'react-native';
 import { theme } from '../design/theme';
 import { formatBRL } from '../utils/currency';
 
@@ -20,6 +20,15 @@ export function MetaProgressBar({ label, percentual, realizado, meta, falta }: P
     ? theme.colors.gold
     : theme.colors.goldDim;
 
+  const widthAnim = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(widthAnim, {
+      toValue: pct,
+      duration: theme.motion.slow,
+      useNativeDriver: false,
+    }).start();
+  }, [pct, widthAnim]);
+
   return (
     <View style={styles.container}>
       <View style={styles.row}>
@@ -29,7 +38,12 @@ export function MetaProgressBar({ label, percentual, realizado, meta, falta }: P
         </Text>
       </View>
       <View style={styles.track}>
-        <View style={[styles.fill, { width: `${pct}%` as any, backgroundColor: barColor }]} />
+        <Animated.View
+          style={[
+            styles.fill,
+            { width: widthAnim.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'] }), backgroundColor: barColor },
+          ]}
+        />
       </View>
       <View style={styles.row}>
         <Text style={styles.sub}>{formatBRL(realizado)} de {formatBRL(meta)}</Text>

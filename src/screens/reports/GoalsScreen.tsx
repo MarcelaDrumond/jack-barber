@@ -1,11 +1,12 @@
 import React, { useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, RefreshControl, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { theme } from '../../design/theme';
 import { useGoalStore } from '../../store/goalStore';
 import { MetaProgressBar } from '../../components/MetaProgressBar';
+import { AnimatedPressable } from '../../components/AnimatedPressable';
 import { formatBRL } from '../../utils/currency';
 import type { ReportsStackParamList } from '../../navigation/params';
 
@@ -25,12 +26,13 @@ export default function GoalsScreen() {
       >
         <View style={styles.header}>
           <Text style={styles.title}>Metas</Text>
-          <TouchableOpacity
+          <AnimatedPressable
             style={styles.configBtn}
             onPress={() => (nav as any).navigate('TabSettings', { screen: 'GoalSettings' })}
+            haptic="light"
           >
             <Text style={styles.configBtnText}>Configurar</Text>
-          </TouchableOpacity>
+          </AnimatedPressable>
         </View>
 
         {progress.metaDiaria > 0 ? (

@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, Alert } from 'react-native';
+import { View, Text, StyleSheet, TextInput, ScrollView, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SettingsStackParamList } from '../../navigation/params';
 import { theme } from '../../design/theme';
 import { CurrencyInput } from '../../components/CurrencyInput';
+import { AnimatedPressable } from '../../components/AnimatedPressable';
 import { getDb } from '../../db/client';
 import { generateId } from '../../utils/uuid';
 
@@ -89,16 +90,16 @@ export default function ServiceFormScreen({ route, navigation }: Props) {
       </ScrollView>
       <View style={styles.footer}>
         {isEdit && (
-          <TouchableOpacity style={styles.deleteBtn} onPress={handleDelete}>
+          <AnimatedPressable style={styles.deleteBtn} onPress={handleDelete} haptic="warning">
             <Text style={styles.deleteBtnText}>Excluir</Text>
-          </TouchableOpacity>
+          </AnimatedPressable>
         )}
-        <TouchableOpacity
+        <AnimatedPressable
           style={[styles.saveBtn, saving && styles.disabled]}
           onPress={handleSave} disabled={saving}
         >
           <Text style={styles.saveBtnText}>{saving ? 'Salvando...' : 'Salvar'}</Text>
-        </TouchableOpacity>
+        </AnimatedPressable>
       </View>
     </SafeAreaView>
   );

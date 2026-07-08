@@ -1,11 +1,14 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { theme } from '../../design/theme';
 import { getDb } from '../../db/client';
 import { useUIStore } from '../../store/uiStore';
+import { AnimatedPressable } from '../../components/AnimatedPressable';
+import { EmptyState } from '../../components/EmptyState';
+import { animateListChange } from '../../utils/layoutAnimation';
 import type { NotificationRow } from '../../store/types';
 
 const TIPO_ICON: Record<string, string> = {
@@ -34,6 +37,7 @@ export default function AlertsScreen() {
     if (lida === 1) return;
     await getDb().runAsync(`UPDATE notifications SET lida=1 WHERE id=?`, [id]);
     decrementUnread(1);
+    animateListChange();
     load();
   };
 
@@ -42,6 +46,7 @@ export default function AlertsScreen() {
     const unread = items.filter((i) => !i.lida).length;
     await db.runAsync(`UPDATE notifications SET lida=1 WHERE lida=0`);
     decrementUnread(unread);
+    animateListChange();
     load();
   };
 
@@ -49,20 +54,20 @@ export default function AlertsScreen() {
     <SafeAreaView style={styles.container}>
       <View style={styles.headerBar}>
         <Text style={styles.count}>{items.filter((i) => !i.lida).length} não lidas</Text>
-        <TouchableOpacity onPress={markAllRead}>
+        <AnimatedPressable onPress={markAllRead} haptic="light">
           <Text style={styles.markAll}>Marcar todas como lidas</Text>
-        </TouchableOpacity>
+        </AnimatedPressable>
       </View>
       <FlatList
         data={items}
         keyExtractor={(i) => i.id}
         contentContainerStyle={styles.list}
-        ListEmptyComponent={<Text style={styles.empty}>Sem notificações.</Text>}
+        ListEmptyComponent={<EmptyState message="Sem notificações." />}
         renderItem={({ item }) => (
-          <TouchableOpacity
+          <AnimatedPressable
             style={[styles.item, !item.lida && styles.itemUnread]}
             onPress={() => markRead(item.id, item.lida)}
-            activeOpacity={0.75}
+            haptic="selection"
           >
             <View style={[styles.iconWrap, { backgroundColor: TIPO_COLOR[item.tipo] + '22' }]}>
               <Ionicons name={TIPO_ICON[item.tipo] as any} size={20} color={TIPO_COLOR[item.tipo]} />
@@ -73,7 +78,7 @@ export default function AlertsScreen() {
               <Text style={styles.data}>{new Date(item.data_utc).toLocaleString('pt-BR')}</Text>
             </View>
             {!item.lida && <View style={styles.unreadDot} />}
-          </TouchableOpacity>
+          </AnimatedPressable>
         )}
       />
     </SafeAreaView>

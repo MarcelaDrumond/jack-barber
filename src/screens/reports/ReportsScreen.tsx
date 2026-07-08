@@ -1,10 +1,12 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { theme } from '../../design/theme';
+import { AnimatedPressable } from '../../components/AnimatedPressable';
+import { FadeInView } from '../../components/FadeInView';
 import type { ReportsStackParamList } from '../../navigation/params';
 
 type Nav = NativeStackNavigationProp<ReportsStackParamList>;
@@ -21,23 +23,25 @@ export default function ReportsScreen() {
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.title}>Relatórios</Text>
-        {ITEMS.map((item) => (
-          <TouchableOpacity
-            key={item.screen}
-            style={styles.card}
-            onPress={() => (nav as any).navigate(item.screen)}
-            activeOpacity={0.75}
-          >
-            <View style={styles.iconWrap}>
-              <Ionicons name={item.icon as any} size={26} color={theme.colors.gold} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.cardTitle}>{item.title}</Text>
-              <Text style={styles.cardSub}>{item.sub}</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
-          </TouchableOpacity>
-        ))}
+        <FadeInView style={{ gap: theme.spacing.md }}>
+          {ITEMS.map((item) => (
+            <AnimatedPressable
+              key={item.screen}
+              style={styles.card}
+              onPress={() => (nav as any).navigate(item.screen)}
+              haptic="selection"
+            >
+              <View style={styles.iconWrap}>
+                <Ionicons name={item.icon as any} size={26} color={theme.colors.gold} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.cardTitle}>{item.title}</Text>
+                <Text style={styles.cardSub}>{item.sub}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
+            </AnimatedPressable>
+          ))}
+        </FadeInView>
       </ScrollView>
     </SafeAreaView>
   );

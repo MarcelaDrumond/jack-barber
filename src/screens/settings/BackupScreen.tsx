@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, Alert, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Sharing from 'expo-sharing';
@@ -8,6 +8,7 @@ import * as FileSystem from 'expo-file-system';
 import { theme } from '../../design/theme';
 import { getDb } from '../../db/client';
 import { useUIStore } from '../../store/uiStore';
+import { AnimatedPressable } from '../../components/AnimatedPressable';
 
 export default function BackupScreen() {
   const [loading, setLoading] = useState(false);
@@ -131,14 +132,14 @@ export default function BackupScreen() {
           <ActivityIndicator size="large" color={theme.colors.gold} style={{ marginTop: 32 }} />
         ) : (
           <View style={styles.actions}>
-            <TouchableOpacity style={styles.btnExport} onPress={handleExport} activeOpacity={0.8}>
+            <AnimatedPressable style={styles.btnExport} onPress={handleExport}>
               <Ionicons name="share-outline" size={20} color="#000" />
               <Text style={styles.btnExportText}>Exportar Backup</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.btnImport} onPress={handleImport} activeOpacity={0.8}>
+            </AnimatedPressable>
+            <AnimatedPressable style={styles.btnImport} onPress={handleImport}>
               <Ionicons name="cloud-upload-outline" size={20} color={theme.colors.gold} />
               <Text style={styles.btnImportText}>Restaurar Backup</Text>
-            </TouchableOpacity>
+            </AnimatedPressable>
           </View>
         )}
 

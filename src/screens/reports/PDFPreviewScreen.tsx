@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '../../design/theme';
+import { AnimatedPressable } from '../../components/AnimatedPressable';
 import { useCashStore } from '../../store/cashStore';
 import { useGoalStore } from '../../store/goalStore';
 import { generateAndSharePDF, shareViaWhatsApp } from '../../pdf/share';
-import { lastDayOfMonth, toLocalMonthString } from '../../utils/date';
+import { toLocalMonthString, monthRange, localToISO } from '../../utils/date';
 import { getDb } from '../../db/client';
 import type { TopItem, VariableExpenseItem } from '../../pdf/template';
 import type { DateRange } from '../../store/types';
@@ -21,12 +22,8 @@ function buildPDFRange(pdfPeriod: PDFPeriod): { range: DateRange; label: string 
 
   if (pdfPeriod === 'MONTH') {
     const monthStr = toLocalMonthString(now);
-    const last     = String(lastDayOfMonth(y, m)).padStart(2, '0');
     return {
-      range: {
-        start: `${monthStr}-01T00:00:00.000Z`,
-        end:   `${monthStr}-${last}T23:59:59.999Z`,
-      },
+      range: monthRange(monthStr),
       label: `Mês: ${monthStr}`,
     };
   }
@@ -35,8 +32,8 @@ function buildPDFRange(pdfPeriod: PDFPeriod): { range: DateRange; label: string 
     const isFirst = m <= 6;
     return {
       range: {
-        start: isFirst ? `${y}-01-01T00:00:00.000Z` : `${y}-07-01T00:00:00.000Z`,
-        end:   isFirst ? `${y}-06-30T23:59:59.999Z` : `${y}-12-31T23:59:59.999Z`,
+        start: isFirst ? localToISO(y, 1, 1, 0, 0, 0, 0)   : localToISO(y, 7, 1, 0, 0, 0, 0),
+        end:   isFirst ? localToISO(y, 6, 30, 23, 59, 59, 999) : localToISO(y, 12, 31, 23, 59, 59, 999),
       },
       label: isFirst ? `1º Semestre ${y}` : `2º Semestre ${y}`,
     };
@@ -45,8 +42,8 @@ function buildPDFRange(pdfPeriod: PDFPeriod): { range: DateRange; label: string 
   // YEAR
   return {
     range: {
-      start: `${y}-01-01T00:00:00.000Z`,
-      end:   `${y}-12-31T23:59:59.999Z`,
+      start: localToISO(y, 1, 1, 0, 0, 0, 0),
+      end:   localToISO(y, 12, 31, 23, 59, 59, 999),
     },
     label: `Ano ${y}`,
   };
@@ -143,20 +140,22 @@ export default function PDFPreviewScreen() {
         {/* Seletor de modo */}
         <Text style={styles.sectionLabel}>Tipo de relatório</Text>
         <View style={styles.modeRow}>
-          <TouchableOpacity
+          <AnimatedPressable
             style={[styles.modeBtn, mode === 'QUICK' && styles.modeBtnActive]}
             onPress={() => setMode('QUICK')}
+            haptic="selection"
           >
             <Ionicons name="flash" size={16} color={mode === 'QUICK' ? '#000' : theme.colors.textMuted} />
             <Text style={[styles.modeBtnText, mode === 'QUICK' && styles.modeBtnTextActive]}>Rápido</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
+          </AnimatedPressable>
+          <AnimatedPressable
             style={[styles.modeBtn, mode === 'EXECUTIVE' && styles.modeBtnActive]}
             onPress={() => setMode('EXECUTIVE')}
+            haptic="selection"
           >
             <Ionicons name="bar-chart" size={16} color={mode === 'EXECUTIVE' ? '#000' : theme.colors.textMuted} />
             <Text style={[styles.modeBtnText, mode === 'EXECUTIVE' && styles.modeBtnTextActive]}>Executivo</Text>
-          </TouchableOpacity>
+          </AnimatedPressable>
         </View>
 
         <Text style={styles.modeDesc}>
@@ -173,15 +172,16 @@ export default function PDFPreviewScreen() {
             { key: 'SEMESTER', label: 'Semestral' },
             { key: 'YEAR',     label: 'Anual' },
           ] as { key: PDFPeriod; label: string }[]).map((p) => (
-            <TouchableOpacity
+            <AnimatedPressable
               key={p.key}
               style={[styles.periodBtn, pdfPeriod === p.key && styles.periodBtnActive]}
               onPress={() => setPdfPeriod(p.key)}
+              haptic="selection"
             >
               <Text style={[styles.periodBtnText, pdfPeriod === p.key && styles.periodBtnTextActive]}>
                 {p.label}
               </Text>
-            </TouchableOpacity>
+            </AnimatedPressable>
           ))}
         </View>
 
@@ -189,14 +189,14 @@ export default function PDFPreviewScreen() {
           <ActivityIndicator size="large" color={theme.colors.gold} style={{ marginTop: 32 }} />
         ) : (
           <View style={styles.actions}>
-            <TouchableOpacity style={styles.btnPrimary} onPress={() => handleShare(false)} activeOpacity={0.8}>
+            <AnimatedPressable style={styles.btnPrimary} onPress={() => handleShare(false)}>
               <Ionicons name="share-outline" size={20} color="#000" />
               <Text style={styles.btnPrimaryText}>Gerar e Compartilhar</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.btnWA} onPress={() => handleShare(true)} activeOpacity={0.8}>
+            </AnimatedPressable>
+            <AnimatedPressable style={styles.btnWA} onPress={() => handleShare(true)}>
               <Ionicons name="logo-whatsapp" size={20} color="#fff" />
               <Text style={styles.btnWAText}>Enviar via WhatsApp</Text>
-            </TouchableOpacity>
+            </AnimatedPressable>
           </View>
         )}
       </View>

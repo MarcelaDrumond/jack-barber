@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/params';
 import { theme } from '../../design/theme';
 import { CurrencyInput } from '../../components/CurrencyInput';
+import { AnimatedPressable } from '../../components/AnimatedPressable';
 import { useSettingsStore } from '../../store/settingsStore';
 import { useGoalStore }     from '../../store/goalStore';
 
@@ -60,17 +61,16 @@ export default function OnboardingSetupScreen({ navigation }: Props) {
         </View>
       </ScrollView>
       <View style={styles.footer}>
-        <TouchableOpacity
+        <AnimatedPressable
           style={[styles.btn, loading && styles.btnDisabled]}
           onPress={handleFinish}
           disabled={loading}
-          activeOpacity={0.8}
         >
           <Text style={styles.btnText}>{loading ? 'Salvando...' : 'Entrar no app'}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={handleFinish}>
+        </AnimatedPressable>
+        <AnimatedPressable onPress={handleFinish} haptic="light">
           <Text style={styles.skip}>Pular por agora</Text>
-        </TouchableOpacity>
+        </AnimatedPressable>
       </View>
     </SafeAreaView>
   );

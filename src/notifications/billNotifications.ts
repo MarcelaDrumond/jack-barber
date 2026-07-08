@@ -9,6 +9,13 @@ export async function scheduleBillNotifications(): Promise<void> {
     const db = getDb();
     const today = toLocalDateString(new Date());
 
+    // Esta função roda toda vez que o Dashboard ganha foco — sem essa trava,
+    // o mesmo alerta de conta a vencer seria disparado repetidamente no mesmo dia.
+    const lastRunRow = await db.getFirstAsync<{ valor: string }>(
+      `SELECT valor FROM settings WHERE chave='ultima_verificacao_contas'`
+    );
+    if (lastRunRow?.valor === today) return;
+
     const cycles = await db.getAllAsync<{
       id: string; descricao: string; valor_devido: number;
       data_vencimento_utc: string; dias_antecedencia_alerta: number;
@@ -37,5 +44,12 @@ export async function scheduleBillNotifications(): Promise<void> {
         );
       }
     }
+
+    await db.runAsync(
+      `INSERT INTO settings (chave, valor) VALUES ('ultima_verificacao_contas', ?)
+       ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor,
+       atualizado_em=strftime('%Y-%m-%dT%H:%M:%SZ','now')`,
+      [today]
+    );
   } catch {}
 }

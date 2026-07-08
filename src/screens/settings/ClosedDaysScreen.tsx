@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Alert, TextInput } from 'react-native';
+import { View, Text, StyleSheet, FlatList, Alert, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
@@ -7,6 +7,9 @@ import { theme } from '../../design/theme';
 import { getDb } from '../../db/client';
 import { generateId } from '../../utils/uuid';
 import { toLocalDateString, formatDisplayDate } from '../../utils/date';
+import { animateListChange } from '../../utils/layoutAnimation';
+import { AnimatedPressable } from '../../components/AnimatedPressable';
+import { EmptyState } from '../../components/EmptyState';
 import type { ClosedDayRow } from '../../store/types';
 
 export default function ClosedDaysScreen() {
@@ -30,6 +33,7 @@ export default function ClosedDaysScreen() {
       [generateId(), today, motivo.trim() || null]
     );
     setMotivo('');
+    animateListChange();
     load();
   };
 
@@ -38,6 +42,7 @@ export default function ClosedDaysScreen() {
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Remover', style: 'destructive', onPress: async () => {
         await getDb().runAsync(`DELETE FROM closed_days WHERE id=?`, [id]);
+        animateListChange();
         load();
       }},
     ]);
@@ -51,17 +56,17 @@ export default function ClosedDaysScreen() {
           style={styles.input} value={motivo} onChangeText={setMotivo}
           placeholder="Motivo (opcional)" placeholderTextColor={theme.colors.textMuted}
         />
-        <TouchableOpacity style={styles.addBtn} onPress={addToday}>
+        <AnimatedPressable style={styles.addBtn} onPress={addToday} haptic="light">
           <Ionicons name="add-circle" size={20} color="#000" />
           <Text style={styles.addBtnText}>Marcar hoje ({toLocalDateString(new Date())})</Text>
-        </TouchableOpacity>
+        </AnimatedPressable>
       </View>
       <FlatList
         data={days}
         keyExtractor={(d) => d.id}
         contentContainerStyle={styles.list}
         ListHeaderComponent={<Text style={styles.sectionTitle}>Histórico</Text>}
-        ListEmptyComponent={<Text style={styles.empty}>Nenhum dia fechado registrado.</Text>}
+        ListEmptyComponent={<EmptyState message="Nenhum dia fechado registrado." />}
         renderItem={({ item }) => (
           <View style={styles.item}>
             <View style={styles.iconWrap}>
@@ -71,9 +76,9 @@ export default function ClosedDaysScreen() {
               <Text style={styles.date}>{formatDisplayDate(item.data_utc)}</Text>
               {item.motivo ? <Text style={styles.motivoText}>{item.motivo}</Text> : null}
             </View>
-            <TouchableOpacity onPress={() => remove(item.id, item.data_utc)} style={styles.removeBtn}>
+            <AnimatedPressable onPress={() => remove(item.id, item.data_utc)} style={styles.removeBtn} haptic="warning">
               <Ionicons name="trash-outline" size={18} color={theme.colors.danger} />
-            </TouchableOpacity>
+            </AnimatedPressable>
           </View>
         )}
       />

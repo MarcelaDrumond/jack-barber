@@ -1,65 +1,88 @@
-import React, { useEffect, useCallback } from 'react';
+import React, { useCallback } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity,
+  View, Text, StyleSheet, ScrollView,
   RefreshControl, Switch,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { theme } from '../../design/theme';
-import { useCashStore } from '../../store/cashStore';
+import { computeCashSummary, EMPTY_SUMMARY } from '../../store/cashStore';
 import { useGoalStore } from '../../store/goalStore';
 import { useUIStore }   from '../../store/uiStore';
 import { SummaryCard }     from '../../components/SummaryCard';
 import { MetaProgressBar } from '../../components/MetaProgressBar';
+import { AnimatedPressable } from '../../components/AnimatedPressable';
+import { FadeInView } from '../../components/FadeInView';
+import { LoadingSkull } from '../../components/LoadingSkull';
 import { formatBRL }       from '../../utils/currency';
-import { openNotificationsModal } from '../../navigation/navigationRef';
+import { buildPeriodRange, toLocalMonthString, formatMonth, effectiveCycleStatus } from '../../utils/date';
+import { openNotificationsModal, navigateTo } from '../../navigation/navigationRef';
 import { scheduleBillNotifications } from '../../notifications/billNotifications';
 import { checkBackupReminder }       from '../../notifications/backupNotifications';
 import { getDb } from '../../db/client';
-import { toLocalDateString } from '../../utils/date';
+import type { CashSummary, GoalProgress } from '../../store/types';
 
-function buildInsight(cash: ReturnType<typeof useCashStore>['summary'], goal: ReturnType<typeof useGoalStore>['progress'], aberta: boolean): string {
+function buildInsight(today: CashSummary, goal: GoalProgress, aberta: boolean): string {
   if (!aberta) return '🔒 Barbearia fechada. Toque no toggle para abrir o dia.';
-  if (cash.totalVendas === 0) return '☕ Nenhuma venda ainda hoje. Bora começar!';
-  if (goal.percentualDiario >= 100) return `🏆 Meta diária batida! Você faturou ${formatBRL(cash.receitaBruta)} hoje.`;
+  if (today.totalVendas === 0) return '☕ Nenhuma venda ainda hoje. Bora começar!';
+  if (goal.percentualDiario >= 100) return `🏆 Meta diária batida! Você faturou ${formatBRL(today.receitaBruta)} hoje.`;
   if (goal.percentualDiario >= 80) return `🔥 Quase lá! Faltam apenas ${formatBRL(goal.faltaDiario)} para bater a meta.`;
-  if (cash.lucroLiquido < 0) return `⚠️ Despesas superiores à receita. Revise os custos.`;
-  return `📈 ${cash.totalVendas} venda(s) hoje · Ticket médio ${formatBRL(cash.ticketMedio)}`;
+  if (today.lucroLiquido < 0) return `⚠️ Despesas superiores à receita. Revise os custos.`;
+  return `📈 ${today.totalVendas} venda(s) hoje · Ticket médio ${formatBRL(today.ticketMedio)}`;
 }
 
 export default function DashboardScreen() {
-  const { summary, loadSummary, isLoading } = useCashStore();
   const { progress, loadGoals } = useGoalStore();
   const { barbeariaAberta, setBarbeariaAberta, loadUISettings, unreadNotificationsCount, loadUnreadCount } = useUIStore();
 
-  const [overdueCount, setOverdueCount]     = React.useState(0);
-  const [pendingCount, setPendingCount]     = React.useState(0);
-  const [totalPrevisto, setTotalPrevisto]   = React.useState(0);
+  const [summary, setSummary]           = React.useState<CashSummary>(EMPTY_SUMMARY);
+  const [todaySummary, setTodaySummary] = React.useState<CashSummary>(EMPTY_SUMMARY);
+  const [isLoading, setIsLoading]       = React.useState(false);
+  const [firstLoad, setFirstLoad]       = React.useState(true);
+  const [overdueCount, setOverdueCount] = React.useState(0);
+  const [pendingCount, setPendingCount] = React.useState(0);
+  const [totalPrevisto, setTotalPrevisto] = React.useState(0);
 
   const loadData = useCallback(async () => {
-    await Promise.all([loadSummary(), loadGoals(), loadUISettings(), loadUnreadCount()]);
-    const db = getDb();
-    const today = toLocalDateString(new Date());
-    const ov = await db.getFirstAsync<{ count: number }>(
-      `SELECT COUNT(*) AS count FROM expense_cycles WHERE status='OVERDUE'`
-    );
-    const pd = await db.getFirstAsync<{ count: number }>(
-      `SELECT COUNT(*) AS count FROM expense_cycles WHERE status='PENDING'`
-    );
-    const prev = await db.getFirstAsync<{ total: number }>(
-      `SELECT COALESCE(SUM(valor_devido),0) AS total FROM expense_cycles WHERE status IN ('PENDING','OVERDUE')`
-    );
-    setOverdueCount(ov?.count ?? 0);
-    setPendingCount(pd?.count ?? 0);
-    setTotalPrevisto(prev?.total ?? 0);
-    await scheduleBillNotifications();
-    await checkBackupReminder();
-  }, [loadSummary, loadGoals, loadUISettings, loadUnreadCount]);
+    setIsLoading(true);
+    try {
+      const [monthSummary, todayResult] = await Promise.all([
+        computeCashSummary(buildPeriodRange('MONTH')),
+        computeCashSummary(buildPeriodRange('TODAY')),
+        loadGoals(),
+        loadUISettings(),
+        loadUnreadCount(),
+      ]);
+      setSummary(monthSummary);
+      setTodaySummary(todayResult);
+
+      const db = getDb();
+      const cycles = await db.getAllAsync<{ valor_devido: number; data_vencimento_utc: string; status: string }>(
+        `SELECT valor_devido, data_vencimento_utc, status FROM expense_cycles WHERE status != 'PAID'`
+      );
+      let ov = 0, pd = 0, prev = 0;
+      for (const c of cycles) {
+        const effective = effectiveCycleStatus(c.status as any, c.data_vencimento_utc);
+        if (effective === 'OVERDUE') ov++; else pd++;
+        prev += c.valor_devido;
+      }
+      setOverdueCount(ov);
+      setPendingCount(pd);
+      setTotalPrevisto(prev);
+
+      await scheduleBillNotifications();
+      await checkBackupReminder();
+    } finally {
+      setIsLoading(false);
+      setFirstLoad(false);
+    }
+  }, [loadGoals, loadUISettings, loadUnreadCount]);
 
   useFocusEffect(useCallback(() => { loadData(); }, [loadData]));
 
-  const insight = buildInsight(summary, progress, barbeariaAberta);
+  const insight = buildInsight(todaySummary, progress, barbeariaAberta);
+  const mesLabel = formatMonth(toLocalMonthString(new Date()));
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -69,20 +92,24 @@ export default function DashboardScreen() {
           <Text style={styles.brand}>Jack Barber</Text>
           <Text style={styles.sub}>Dashboard</Text>
         </View>
-        <TouchableOpacity style={styles.bellBtn} onPress={openNotificationsModal}>
+        <AnimatedPressable style={styles.bellBtn} onPress={openNotificationsModal} haptic="light">
           <Ionicons name="notifications-outline" size={24} color={theme.colors.gold} />
           {unreadNotificationsCount > 0 && (
             <View style={styles.badge}>
               <Text style={styles.badgeText}>{unreadNotificationsCount}</Text>
             </View>
           )}
-        </TouchableOpacity>
+        </AnimatedPressable>
       </View>
 
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={isLoading} onRefresh={loadData} tintColor={theme.colors.gold} />}
       >
+        {firstLoad ? (
+          <LoadingSkull label="Carregando seus dados..." />
+        ) : (
+        <FadeInView style={{ gap: theme.spacing.md }}>
         {/* Insight */}
         <View style={styles.insightCard}>
           <Text style={styles.insightText}>{insight}</Text>
@@ -105,10 +132,18 @@ export default function DashboardScreen() {
         </View>
 
         {/* Financeiro */}
-        <Text style={styles.sectionTitle}>Financeiro — Hoje</Text>
+        <Text style={styles.sectionTitle}>Financeiro — {mesLabel}</Text>
         <View style={styles.row}>
-          <SummaryCard label="Receita Bruta"  valueCentavos={summary.receitaBruta}  icon="trending-up"    iconColor={theme.colors.success} />
-          <SummaryCard label="Despesas"       valueCentavos={summary.despesasTotal}  icon="trending-down"  iconColor={theme.colors.danger} />
+          <SummaryCard
+            label="Receita Bruta" valueCentavos={summary.receitaBruta}
+            icon="trending-up" iconColor={theme.colors.success}
+            onPress={() => navigateTo('ModalInsightDetail', { indicador: 'RECEITA', period: 'MONTH' })}
+          />
+          <SummaryCard
+            label="Despesas" valueCentavos={summary.despesasTotal}
+            icon="trending-down" iconColor={theme.colors.danger}
+            onPress={() => navigateTo('ModalDespesas', { period: 'MONTH' })}
+          />
         </View>
         <SummaryCard
           label="Lucro Líquido"
@@ -117,6 +152,7 @@ export default function DashboardScreen() {
           iconColor={theme.colors.gold}
           highlight
           subtitle={`${summary.totalVendas} venda(s) · ticket médio ${formatBRL(summary.ticketMedio)}`}
+          onPress={() => navigateTo('ModalInsightDetail', { indicador: 'LUCRO', period: 'MONTH' })}
         />
 
         {/* Metas */}
@@ -147,24 +183,38 @@ export default function DashboardScreen() {
         {/* Contas */}
         <Text style={styles.sectionTitle}>Contas</Text>
         <View style={styles.row}>
-          <View style={[styles.contaCard, overdueCount > 0 && styles.contaOverdue]}>
+          <AnimatedPressable
+            style={[styles.contaCard, overdueCount > 0 && styles.contaOverdue]}
+            onPress={() => navigateTo('ModalContasAPagar', { status: 'OVERDUE' })}
+            haptic="selection"
+          >
             <Text style={styles.contaNum}>{overdueCount}</Text>
             <Text style={styles.contaLabel}>Vencidas</Text>
-          </View>
-          <View style={styles.contaCard}>
+          </AnimatedPressable>
+          <AnimatedPressable
+            style={styles.contaCard}
+            onPress={() => navigateTo('ModalContasAPagar', { status: 'PENDING' })}
+            haptic="selection"
+          >
             <Text style={styles.contaNum}>{pendingCount}</Text>
             <Text style={styles.contaLabel}>Pendentes</Text>
-          </View>
-          <View style={styles.contaCard}>
+          </AnimatedPressable>
+          <AnimatedPressable
+            style={styles.contaCard}
+            onPress={() => navigateTo('ModalDiasTrabalhados', { period: 'MONTH' })}
+            haptic="selection"
+          >
             <Text style={styles.contaNum}>{summary.diasTrabalhados}</Text>
             <Text style={styles.contaLabel}>Dias trabalhados</Text>
-          </View>
+          </AnimatedPressable>
         </View>
         {totalPrevisto > 0 && (
           <View style={styles.previstoCard}>
             <Text style={styles.previstoLabel}>Total previsto a pagar</Text>
             <Text style={styles.previstoValor}>{formatBRL(totalPrevisto)}</Text>
           </View>
+        )}
+        </FadeInView>
         )}
       </ScrollView>
     </SafeAreaView>

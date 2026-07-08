@@ -82,8 +82,8 @@ export function buildQuickPDF(data: PDFData): string {
       <div class="card-value green">${formatBRL(summary.receitaBruta)}</div>
     </div>
     <div class="card">
-      <div class="card-label">Despesas Totais</div>
-      <div class="card-value red">${formatBRL(summary.despesasTotal)}</div>
+      <div class="card-label">Custos Totais</div>
+      <div class="card-value red">${formatBRL(summary.despesasTotal + summary.custoProdutosVendidos)}</div>
     </div>
     <div class="card">
       <div class="card-label">Lucro Líquido</div>
@@ -217,9 +217,10 @@ export function buildExecutivePDF(data: PDFData): string {
   <tr><td>Produtos</td><td class="vc">${formatBRL(summary.produtosTotal)}</td></tr>
   <tr><td>Extras / Avulsos</td><td class="vc">${formatBRL(summary.extrasTotal)}</td></tr>
   <tr><td><strong>Receita Bruta</strong></td><td class="vc green">${formatBRL(summary.receitaBruta)}</td></tr>
+  <tr><td>Custo dos Produtos Vendidos</td><td class="vc red">${formatBRL(summary.custoProdutosVendidos)}</td></tr>
   <tr><td>Custos Fixos Pagos</td><td class="vc red">${formatBRL(summary.custosFixosPagos)}</td></tr>
   <tr><td>Saídas Avulsas</td><td class="vc red">${formatBRL(summary.saidasAvulsas)}</td></tr>
-  <tr><td><strong>Total Despesas</strong></td><td class="vc red">${formatBRL(summary.despesasTotal)}</td></tr>
+  <tr><td><strong>Total de Custos</strong></td><td class="vc red">${formatBRL(summary.despesasTotal + summary.custoProdutosVendidos)}</td></tr>
   <tr><td><strong>Lucro Líquido</strong></td><td class="vc ${summary.lucroLiquido >= 0 ? 'green' : 'red'}">${formatBRL(summary.lucroLiquido)}</td></tr>
 </table>
 
@@ -299,8 +300,8 @@ ${metaMensal && metaMensal > 0 ? `
 ${summary.receitaBruta > 0 ? `<div class="insight">Ticket médio do período: ${formatBRL(summary.ticketMedio)}</div>` : ''}
 ${summary.totalVendas > 0  ? `<div class="insight">Total de ${summary.totalVendas} venda(s) · Receita/dia: ${formatBRL(summary.receitaPorDia)}</div>` : ''}
 ${metaMensal && Number(pctMensal) >= 100 ? `<div class="insight">Meta mensal atingida! ${pctMensal}% de ${formatBRL(metaMensal)}</div>` : ''}
-${summary.despesasTotal > summary.receitaBruta * 0.4 && summary.receitaBruta > 0
-  ? `<div class="insight warn">Despesas acima de 40% da receita (${((summary.despesasTotal/summary.receitaBruta)*100).toFixed(1)}%). Revise os custos.</div>`
+${(summary.despesasTotal + summary.custoProdutosVendidos) > summary.receitaBruta * 0.4 && summary.receitaBruta > 0
+  ? `<div class="insight warn">Custos acima de 40% da receita (${(((summary.despesasTotal + summary.custoProdutosVendidos)/summary.receitaBruta)*100).toFixed(1)}%). Revise os custos.</div>`
   : ''}
 ${summary.lucroLiquido < 0
   ? `<div class="insight danger">Lucro líquido negativo. Despesas superam a receita no período.</div>`
@@ -313,9 +314,9 @@ ${breakdown.length > 0 ? `<div class="insight">Forma de pagamento dominante: ${b
   registrou faturamento bruto de ${formatBRL(summary.receitaBruta)},
   com lucro líquido de ${formatBRL(summary.lucroLiquido)}
   e ticket médio de ${formatBRL(summary.ticketMedio)}.
-  ${summary.despesasTotal > 0
-    ? `As despesas totalizaram ${formatBRL(summary.despesasTotal)}, representando ${((summary.despesasTotal / Math.max(1, summary.receitaBruta)) * 100).toFixed(1)}% da receita.`
-    : 'Nenhuma despesa registrada no período.'}
+  ${(summary.despesasTotal + summary.custoProdutosVendidos) > 0
+    ? `Os custos totais (despesas + custo dos produtos vendidos) somaram ${formatBRL(summary.despesasTotal + summary.custoProdutosVendidos)}, representando ${(((summary.despesasTotal + summary.custoProdutosVendidos) / Math.max(1, summary.receitaBruta)) * 100).toFixed(1)}% da receita.`
+    : 'Nenhum custo registrado no período.'}
   ${metaMensal && metaMensal > 0 ? `A meta mensal de ${formatBRL(metaMensal)} está ${Number(pctMensal) >= 100 ? 'atingida' : `${pctMensal}% realizada`}.` : ''}
 </div>
 

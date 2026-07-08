@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../../design/theme';
 import { CurrencyInput } from '../../components/CurrencyInput';
 import { useGoalStore } from '../../store/goalStore';
+import { AnimatedPressable } from '../../components/AnimatedPressable';
 
 export default function GoalSettingsScreen() {
   const { progress, updateMetaDiaria, updateMetaMensal, loadGoals } = useGoalStore();
@@ -54,13 +55,13 @@ export default function GoalSettingsScreen() {
           />
           <Text style={styles.hint}>Faturamento alvo para o mês corrente.</Text>
         </View>
-        <TouchableOpacity
+        <AnimatedPressable
           style={[styles.btn, saving && styles.btnDisabled]}
           onPress={handleSave}
           disabled={saving}
         >
           <Text style={styles.btnText}>{saving ? 'Salvando...' : 'Salvar Metas'}</Text>
-        </TouchableOpacity>
+        </AnimatedPressable>
       </ScrollView>
     </SafeAreaView>
   );

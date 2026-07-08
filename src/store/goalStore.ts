@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { getDb } from '../db/client';
-import { toLocalDateString, toLocalMonthString } from '../utils/date';
+import { toLocalDateString, toLocalMonthString, dayRange, monthRange } from '../utils/date';
 import { generateId } from '../utils/uuid';
 import { scheduleGoalNotification } from '../notifications/goalNotifications';
 import type { GoalProgress } from './types';
@@ -45,27 +45,29 @@ export const useGoalStore = create<GoalState>((set, get) => ({
       const metaDiaria = dailyGoal?.valor_centavos ?? 0;
       const metaMensal = monthlyGoal?.valor_centavos ?? 0;
 
+      const todayRange = dayRange(today);
       const todayRow = await db.getFirstAsync<{ total: number }>(
         `SELECT COALESCE(SUM(total_centavos),0) AS total FROM sales
          WHERE data_utc BETWEEN ? AND ?`,
-        [`${today}T00:00:00.000Z`, `${today}T23:59:59.999Z`]
+        [todayRange.start, todayRange.end]
       );
       const realizadoHoje = todayRow?.total ?? 0;
 
+      const monthRangeVal = monthRange(month);
       const monthRow = await db.getFirstAsync<{ total: number }>(
         `SELECT COALESCE(SUM(total_centavos),0) AS total FROM sales
          WHERE data_utc BETWEEN ? AND ?`,
-        [`${month}-01T00:00:00.000Z`, `${month}-31T23:59:59.999Z`]
+        [monthRangeVal.start, monthRangeVal.end]
       );
       const realizadoMes = monthRow?.total ?? 0;
 
       let diasComMetaBatida = 0;
       if (metaDiaria > 0) {
         const daysRows = await db.getAllAsync<{ dia: string; total: number }>(
-          `SELECT substr(data_utc,1,10) AS dia, SUM(total_centavos) AS total
+          `SELECT date(data_utc,'localtime') AS dia, SUM(total_centavos) AS total
            FROM sales WHERE data_utc BETWEEN ? AND ?
-           GROUP BY substr(data_utc,1,10)`,
-          [`${month}-01T00:00:00.000Z`, `${month}-31T23:59:59.999Z`]
+           GROUP BY dia`,
+          [monthRangeVal.start, monthRangeVal.end]
         );
         diasComMetaBatida = daysRows.filter((r) => r.total >= metaDiaria).length;
       }

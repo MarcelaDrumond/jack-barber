@@ -22,6 +22,7 @@ export interface CashSummary {
   despesasTotal: number;
   custosFixosPagos: number;
   saidasAvulsas: number;
+  custoProdutosVendidos: number;
   lucroLiquido: number;
   ticketMedio: number;
   totalVendas: number;

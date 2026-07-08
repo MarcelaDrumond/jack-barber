@@ -1,3 +1,7 @@
+import type { PeriodType, DateRange } from '../store/types';
+
+type PeriodParams = { period: PeriodType; customPeriod?: DateRange | null };
+
 export type RootStackParamList = {
   OnboardingWelcome:          undefined;
   OnboardingSetup:            undefined;
@@ -7,6 +11,12 @@ export type RootStackParamList = {
   ModalSaleDetail:            { saleId: string };
   ModalSaleEdit:              { saleId: string };
   ModalNotifications:         undefined;
+  ModalInsightDetail:         PeriodParams & { indicador: 'RECEITA' | 'LUCRO' };
+  ModalDespesas:              PeriodParams;
+  ModalContasAPagar:          { status: 'OVERDUE' | 'PENDING' };
+  ModalDiasTrabalhados:       PeriodParams;
+  ModalItemBreakdown:         PeriodParams & { tipo: 'SERVICE' | 'PRODUCT' | 'EXTRA' };
+  ModalPaymentDetail:         PeriodParams & { metodo?: 'DINHEIRO' | 'PIX' | 'CREDITO' | 'DEBITO' };
 };
 
 export type MainTabParamList = {
@@ -19,7 +29,6 @@ export type MainTabParamList = {
 
 export type DashboardStackParamList = {
   DashboardIndex: undefined;
-  InsightDetail:  { indicador: string };
 };
 
 export type PDVStackParamList = {

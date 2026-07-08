@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Switch } from 'react-native';
+import { View, Text, StyleSheet, FlatList, Switch } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -7,6 +7,8 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { theme } from '../../design/theme';
 import { getDb } from '../../db/client';
 import { formatBRL } from '../../utils/currency';
+import { AnimatedPressable } from '../../components/AnimatedPressable';
+import { EmptyState } from '../../components/EmptyState';
 import type { ProductRow } from '../../store/types';
 import type { SettingsStackParamList } from '../../navigation/params';
 
@@ -35,12 +37,7 @@ export default function ProductsScreen() {
         data={items}
         keyExtractor={(i) => i.id}
         contentContainerStyle={styles.list}
-        ListEmptyComponent={
-          <View style={styles.empty}>
-            <Ionicons name="cube-outline" size={48} color={theme.colors.textMuted} />
-            <Text style={styles.emptyText}>Nenhum produto cadastrado.</Text>
-          </View>
-        }
+        ListEmptyComponent={<EmptyState message="Nenhum produto cadastrado." />}
         renderItem={({ item }) => (
           <View style={[styles.item, item.estoque_qtd === 0 && styles.itemLowStock]}>
             <View style={{ flex: 1 }}>
@@ -60,15 +57,15 @@ export default function ProductsScreen() {
               trackColor={{ false: '#333', true: theme.colors.gold + '66' }}
               thumbColor={item.ativo ? theme.colors.gold : '#555'}
             />
-            <TouchableOpacity onPress={() => nav.navigate('ProductForm', { productId: item.id })} style={styles.editBtn}>
+            <AnimatedPressable onPress={() => nav.navigate('ProductForm', { productId: item.id })} style={styles.editBtn} haptic="light">
               <Ionicons name="pencil-outline" size={18} color={theme.colors.textMuted} />
-            </TouchableOpacity>
+            </AnimatedPressable>
           </View>
         )}
       />
-      <TouchableOpacity style={styles.fab} onPress={() => nav.navigate('ProductForm', {})}>
+      <AnimatedPressable style={styles.fab} onPress={() => nav.navigate('ProductForm', {})} haptic="light">
         <Ionicons name="add" size={28} color="#000" />
-      </TouchableOpacity>
+      </AnimatedPressable>
     </SafeAreaView>
   );
 }

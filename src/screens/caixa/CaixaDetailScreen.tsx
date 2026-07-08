@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { CaixaStackParamList } from '../../navigation/params';
@@ -7,6 +7,8 @@ import { theme } from '../../design/theme';
 import { getDb } from '../../db/client';
 import { formatBRL } from '../../utils/currency';
 import { navigateTo } from '../../navigation/navigationRef';
+import { AnimatedPressable } from '../../components/AnimatedPressable';
+import { EmptyState } from '../../components/EmptyState';
 import type { SaleRow } from '../../store/types';
 
 type Props = NativeStackScreenProps<CaixaStackParamList, 'CaixaDetail'>;
@@ -39,11 +41,12 @@ export default function CaixaDetailScreen({ route }: Props) {
         data={sales}
         keyExtractor={(s) => s.id}
         contentContainerStyle={styles.list}
-        ListEmptyComponent={<Text style={styles.empty}>Nenhuma venda encontrada.</Text>}
+        ListEmptyComponent={<EmptyState message="Nenhuma venda encontrada." />}
         renderItem={({ item }) => (
-          <TouchableOpacity
+          <AnimatedPressable
             style={styles.item}
             onPress={() => navigateTo('ModalSaleDetail', { saleId: item.id })}
+            haptic="selection"
           >
             <View style={{ flex: 1 }}>
               <Text style={styles.date}>{new Date(item.data_utc).toLocaleString('pt-BR')}</Text>
@@ -57,7 +60,7 @@ export default function CaixaDetailScreen({ route }: Props) {
                 </Text>
               </View>
             </View>
-          </TouchableOpacity>
+          </AnimatedPressable>
         )}
       />
     </SafeAreaView>

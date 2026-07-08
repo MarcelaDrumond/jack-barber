@@ -1,8 +1,9 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '../design/theme';
-import { formatBRL } from '../utils/currency';
+import { AnimatedPressable } from './AnimatedPressable';
+import { CountUpCurrency } from './CountUpCurrency';
 
 interface Props {
   label: string;
@@ -12,26 +13,43 @@ interface Props {
   onPress?: () => void;
   highlight?: boolean;
   subtitle?: string;
+  /** Quando informado, substitui o valor em R$ por este texto (ex: uma contagem, não um valor monetário). */
+  displayValue?: string;
 }
 
-export function SummaryCard({ label, valueCentavos, icon, iconColor, onPress, highlight, subtitle }: Props) {
-  const color = iconColor ?? theme.colors.gold;
-  const Container: any = onPress ? TouchableOpacity : View;
+function CardContent({ icon, color, label, valueCentavos, displayValue, subtitle }: Pick<Props, 'icon' | 'label' | 'valueCentavos' | 'displayValue' | 'subtitle'> & { color: string }) {
   return (
-    <Container
-      style={[styles.card, highlight && styles.cardHighlight]}
-      onPress={onPress}
-      activeOpacity={0.75}
-    >
+    <>
       <View style={[styles.iconWrap, { backgroundColor: color + '22' }]}>
         <Ionicons name={icon as any} size={22} color={color} />
       </View>
       <Text style={styles.label}>{label}</Text>
-      <Text style={[styles.value, valueCentavos < 0 && styles.negative]}>
-        {formatBRL(valueCentavos)}
-      </Text>
+      {displayValue ? (
+        <Text style={styles.value}>{displayValue}</Text>
+      ) : (
+        <CountUpCurrency valueCentavos={valueCentavos} style={[styles.value, valueCentavos < 0 && styles.negative]} />
+      )}
       {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-    </Container>
+    </>
+  );
+}
+
+export function SummaryCard({ label, valueCentavos, icon, iconColor, onPress, highlight, subtitle, displayValue }: Props) {
+  const color = iconColor ?? theme.colors.gold;
+  const cardStyle = [styles.card, highlight && styles.cardHighlight];
+
+  if (!onPress) {
+    return (
+      <View style={cardStyle}>
+        <CardContent icon={icon} color={color} label={label} valueCentavos={valueCentavos} displayValue={displayValue} subtitle={subtitle} />
+      </View>
+    );
+  }
+
+  return (
+    <AnimatedPressable style={cardStyle} onPress={onPress} haptic="selection">
+      <CardContent icon={icon} color={color} label={label} valueCentavos={valueCentavos} displayValue={displayValue} subtitle={subtitle} />
+    </AnimatedPressable>
   );
 }
 

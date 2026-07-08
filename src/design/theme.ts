@@ -53,6 +53,12 @@ export const theme = {
     xxl: 26,
     xxxl: 34,
   },
+  motion: {
+    fast: 120,
+    base: 220,
+    slow: 320,
+    scalePressed: 0.97,
+  },
 };
 
 export type Theme = typeof theme;

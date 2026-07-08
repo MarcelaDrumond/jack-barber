@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, FlatList, TouchableOpacity,
+  View, Text, StyleSheet, FlatList,
   TextInput, ScrollView, KeyboardAvoidingView, Platform, Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,6 +16,7 @@ import { getDb }       from '../../db/client';
 import { generateId }  from '../../utils/uuid';
 import { formatBRL }   from '../../utils/currency';
 import { CurrencyInput } from '../../components/CurrencyInput';
+import { AnimatedPressable } from '../../components/AnimatedPressable';
 import { openVariableExpenseModal } from '../../navigation/navigationRef';
 import type { ServiceRow, ProductRow, PaymentMethod } from '../../store/types';
 import type { PDVStackParamList } from '../../navigation/params';
@@ -66,18 +67,26 @@ export default function PDVScreen() {
     try {
       const db = getDb();
       const saleId = generateId();
-      await db.runAsync(
-        `INSERT INTO sales (id, total_centavos, metodo_pagamento, observacao)
-         VALUES (?, ?, ?, ?)`,
-        [saleId, total, pdvSelectedPayment, obsText || null]
-      );
-      for (const item of cart) {
+      await db.withTransactionAsync(async () => {
         await db.runAsync(
-          `INSERT INTO sale_items (id, sale_id, tipo, item_id, descricao, quantidade, valor_unitario_centavos)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`,
-          [generateId(), saleId, item.tipo, item.itemId ?? null, item.descricao, item.quantidade, item.valorUnitarioCentavos]
+          `INSERT INTO sales (id, total_centavos, metodo_pagamento, observacao)
+           VALUES (?, ?, ?, ?)`,
+          [saleId, total, pdvSelectedPayment, obsText || null]
         );
-      }
+        for (const item of cart) {
+          await db.runAsync(
+            `INSERT INTO sale_items (id, sale_id, tipo, item_id, descricao, quantidade, valor_unitario_centavos)
+             VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            [generateId(), saleId, item.tipo, item.itemId ?? null, item.descricao, item.quantidade, item.valorUnitarioCentavos]
+          );
+          if (item.tipo === 'PRODUCT' && item.itemId) {
+            await db.runAsync(
+              `UPDATE products SET estoque_qtd = MAX(0, estoque_qtd - ?) WHERE id=?`,
+              [item.quantidade, item.itemId]
+            );
+          }
+        }
+      });
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       clearCart();
       setObsText('');
@@ -98,26 +107,27 @@ export default function PDVScreen() {
         <View style={styles.header}>
           <Text style={styles.headerTitle}>PDV</Text>
           <View style={styles.headerActions}>
-            <TouchableOpacity style={styles.fabExpense} onPress={() => nav.navigate('Vendas')}>
+            <AnimatedPressable style={styles.fabExpense} onPress={() => nav.navigate('Vendas')} haptic="light">
               <Ionicons name="receipt-outline" size={22} color={theme.colors.gold} />
               <Text style={[styles.fabLabel, { color: theme.colors.gold }]}>Vendas</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.fabExpense} onPress={openVariableExpenseModal}>
+            </AnimatedPressable>
+            <AnimatedPressable style={styles.fabExpense} onPress={openVariableExpenseModal} haptic="light">
               <Ionicons name="remove-circle-outline" size={22} color={theme.colors.danger} />
               <Text style={styles.fabLabel}>Saída</Text>
-            </TouchableOpacity>
+            </AnimatedPressable>
           </View>
         </View>
 
         {/* Tab Serviços / Produtos / Extra */}
         <View style={styles.tabBar}>
           {([['SERVICE','Serviços'],['PRODUCT','Produtos'],['EXTRA','Extra']] as const).map(([t, label]) => (
-            <TouchableOpacity
+            <AnimatedPressable
               key={t} style={[styles.tab, tab === t && styles.tabActive]}
               onPress={() => setTab(t)}
+              haptic="selection"
             >
               <Text style={[styles.tabText, tab === t && styles.tabTextActive]}>{label}</Text>
-            </TouchableOpacity>
+            </AnimatedPressable>
           ))}
         </View>
 
@@ -132,7 +142,7 @@ export default function PDVScreen() {
               selectionColor={theme.colors.gold}
             />
             <CurrencyInput valueCentavos={extraValor} onChangeCentavos={setExtraValor} />
-            <TouchableOpacity
+            <AnimatedPressable
               style={[styles.addExtraBtn, (!extraDesc.trim() || extraValor === 0) && styles.addExtraBtnDisabled]}
               disabled={!extraDesc.trim() || extraValor === 0}
               onPress={() => {
@@ -143,7 +153,7 @@ export default function PDVScreen() {
             >
               <Ionicons name="add-circle" size={18} color="#000" />
               <Text style={styles.addExtraBtnText}>Adicionar ao Carrinho</Text>
-            </TouchableOpacity>
+            </AnimatedPressable>
           </View>
         ) : (
           <FlatList
@@ -162,19 +172,18 @@ export default function PDVScreen() {
               const valor = isProduct ? p.valor_venda : s.valor_padrao;
               const zeroStock = isProduct && p.estoque_qtd === 0;
               return (
-                <TouchableOpacity
+                <AnimatedPressable
                   style={[styles.gridItem, zeroStock && styles.gridItemDisabled]}
                   onPress={() => {
                     if (zeroStock) return;
                     addToCart({ tipo: tab as 'SERVICE' | 'PRODUCT', itemId: item.id, descricao: item.nome, quantidade: 1, valorUnitarioCentavos: valor });
                   }}
                   disabled={zeroStock}
-                  activeOpacity={0.7}
                 >
                   <Text style={styles.gridName} numberOfLines={2}>{item.nome}</Text>
                   <Text style={styles.gridPrice}>{formatBRL(valor)}</Text>
                   {zeroStock && <Text style={styles.zeroStock}>Sem estoque</Text>}
-                </TouchableOpacity>
+                </AnimatedPressable>
               );
             }}
           />
@@ -192,13 +201,13 @@ export default function PDVScreen() {
                   <Text style={styles.cartItemPrice}>{formatBRL(item.valorUnitarioCentavos)}</Text>
                 </View>
                 <View style={styles.qtyControls}>
-                  <TouchableOpacity onPress={() => updateCartQty(item.cartId, item.quantidade - 1)} style={styles.qtyBtn}>
+                  <AnimatedPressable onPress={() => updateCartQty(item.cartId, item.quantidade - 1)} style={styles.qtyBtn}>
                     <Ionicons name="remove" size={16} color={theme.colors.textPrimary} />
-                  </TouchableOpacity>
+                  </AnimatedPressable>
                   <Text style={styles.qty}>{item.quantidade}</Text>
-                  <TouchableOpacity onPress={() => updateCartQty(item.cartId, item.quantidade + 1)} style={styles.qtyBtn}>
+                  <AnimatedPressable onPress={() => updateCartQty(item.cartId, item.quantidade + 1)} style={styles.qtyBtn}>
                     <Ionicons name="add" size={16} color={theme.colors.textPrimary} />
-                  </TouchableOpacity>
+                  </AnimatedPressable>
                 </View>
                 <Text style={styles.cartItemTotal}>{formatBRL(item.valorUnitarioCentavos * item.quantidade)}</Text>
               </View>
@@ -216,18 +225,19 @@ export default function PDVScreen() {
 
         {/* Pagamento */}
         <View style={styles.paymentSection}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.paymentScroll}>
+          <View style={styles.paymentRow}>
             {PAYMENTS.map((p) => (
-              <TouchableOpacity
+              <AnimatedPressable
                 key={p.key}
                 style={[styles.paymentCard, pdvSelectedPayment === p.key && { borderColor: p.color, backgroundColor: p.color + '22' }]}
                 onPress={() => setPdvPayment(p.key)}
+                haptic="selection"
               >
                 <Ionicons name={p.icon as any} size={20} color={pdvSelectedPayment === p.key ? p.color : theme.colors.textMuted} />
                 <Text style={[styles.paymentLabel, pdvSelectedPayment === p.key && { color: p.color }]}>{p.label}</Text>
-              </TouchableOpacity>
+              </AnimatedPressable>
             ))}
-          </ScrollView>
+          </View>
         </View>
 
         {/* Registrar */}
@@ -236,15 +246,14 @@ export default function PDVScreen() {
             <Text style={styles.totalLabel}>Total</Text>
             <Text style={styles.totalValue}>{formatBRL(total)}</Text>
           </View>
-          <TouchableOpacity
+          <AnimatedPressable
             style={[styles.registerBtn, (saving || cart.length === 0) && styles.registerBtnDisabled]}
             onPress={handleRegister}
             disabled={saving || cart.length === 0}
-            activeOpacity={0.8}
           >
             <Ionicons name="checkmark-circle" size={22} color="#000" />
             <Text style={styles.registerBtnText}>{saving ? 'Registrando...' : 'Registrar Venda'}</Text>
-          </TouchableOpacity>
+          </AnimatedPressable>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -317,12 +326,11 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   paymentSection: { borderTopWidth: 1, borderTopColor: theme.colors.border, paddingVertical: 8 },
-  paymentScroll: { paddingHorizontal: 12 },
+  paymentRow: { flexDirection: 'row', paddingHorizontal: 12, gap: 8 },
   paymentCard: {
-    flexDirection: 'row', alignItems: 'center', gap: 6,
+    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
     borderWidth: 1.5, borderColor: theme.colors.border,
-    borderRadius: theme.radius.md, paddingHorizontal: 12, paddingVertical: 8,
-    marginRight: 8,
+    borderRadius: theme.radius.md, paddingHorizontal: 8, paddingVertical: 8,
   },
   paymentLabel: { fontFamily: theme.fonts.bodySemiBold, fontSize: theme.fontSize.sm, color: theme.colors.textMuted },
   footer: {

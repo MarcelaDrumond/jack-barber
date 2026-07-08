@@ -13,6 +13,11 @@ import OnboardingWelcomeScreen from '../screens/onboarding/OnboardingWelcomeScre
 import OnboardingSetupScreen   from '../screens/onboarding/OnboardingSetupScreen';
 import DashboardScreen         from '../screens/dashboard/DashboardScreen';
 import InsightDetailScreen     from '../screens/dashboard/InsightDetailScreen';
+import DespesasPanelScreen     from '../screens/dashboard/DespesasPanelScreen';
+import ContasAPagarScreen      from '../screens/dashboard/ContasAPagarScreen';
+import DiasTrabalhadosScreen   from '../screens/dashboard/DiasTrabalhadosScreen';
+import ItemBreakdownScreen     from '../screens/dashboard/ItemBreakdownScreen';
+import PaymentDetailScreen     from '../screens/dashboard/PaymentDetailScreen';
 import PDVScreen               from '../screens/pdv/PDVScreen';
 import SaleSuccessScreen       from '../screens/pdv/SaleSuccessScreen';
 import VendasScreen            from '../screens/pdv/VendasScreen';
@@ -57,8 +62,7 @@ function DashboardStack() {
   const S = Stack();
   return (
     <S.Navigator screenOptions={DARK_HEADER}>
-      <S.Screen name="DashboardIndex" component={DashboardScreen} options={{ title: 'Dashboard' }} />
-      <S.Screen name="InsightDetail"  component={InsightDetailScreen} options={{ title: 'Detalhe' }} />
+      <S.Screen name="DashboardIndex" component={DashboardScreen} options={{ headerShown: false }} />
     </S.Navigator>
   );
 }
@@ -183,6 +187,12 @@ export function RootNavigator() {
           <Root.Screen name="ModalSaleDetail"          component={SaleDetailModal}          options={{ title: 'Detalhe da Venda', ...DARK_HEADER }} />
           <Root.Screen name="ModalSaleEdit"            component={SaleEditModal}            options={{ title: 'Editar Venda', ...DARK_HEADER }} />
           <Root.Screen name="ModalNotifications"       component={NotificationsModal}       options={{ title: 'Notificações', ...DARK_HEADER }} />
+          <Root.Screen name="ModalInsightDetail"       component={InsightDetailScreen}      options={{ title: 'Detalhe', ...DARK_HEADER }} />
+          <Root.Screen name="ModalDespesas"            component={DespesasPanelScreen}      options={{ title: 'Despesas', ...DARK_HEADER }} />
+          <Root.Screen name="ModalContasAPagar"        component={ContasAPagarScreen}       options={{ title: 'Contas a Pagar', ...DARK_HEADER }} />
+          <Root.Screen name="ModalDiasTrabalhados"     component={DiasTrabalhadosScreen}    options={{ title: 'Dias Trabalhados', ...DARK_HEADER }} />
+          <Root.Screen name="ModalItemBreakdown"       component={ItemBreakdownScreen}      options={{ title: 'Itens Vendidos', ...DARK_HEADER }} />
+          <Root.Screen name="ModalPaymentDetail"       component={PaymentDetailScreen}      options={{ title: 'Forma de Pagamento', ...DARK_HEADER }} />
         </Root.Group>
       </Root.Navigator>
       <ToastOverlay />

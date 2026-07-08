@@ -20,11 +20,26 @@ export function toLocalMonthString(date: Date): string {
   return `${y}-${m}`;
 }
 
-/** Primeiro e último instante do dia (ISO UTC) */
+/** Converte um instante do calendário local (ano/mês/dia/hora...) para o ISO UTC real correspondente */
+export function localToISO(y: number, m: number, d: number, h: number, mi: number, s: number, ms: number): string {
+  return new Date(y, m - 1, d, h, mi, s, ms).toISOString();
+}
+
+/** Primeiro e último instante do dia local (YYYY-MM-DD), convertidos para ISO UTC */
 export function dayRange(dateStr: string): DateRange {
+  const [y, m, d] = dateStr.split('-').map(Number);
   return {
-    start: `${dateStr}T00:00:00.000Z`,
-    end: `${dateStr}T23:59:59.999Z`,
+    start: localToISO(y, m, d, 0, 0, 0, 0),
+    end:   localToISO(y, m, d, 23, 59, 59, 999),
+  };
+}
+
+/** Primeiro e último instante do mês local (YYYY-MM), convertidos para ISO UTC */
+export function monthRange(monthStr: string): DateRange {
+  const [y, m] = monthStr.split('-').map(Number);
+  return {
+    start: localToISO(y, m, 1, 0, 0, 0, 0),
+    end:   localToISO(y, m, lastDayOfMonth(y, m), 23, 59, 59, 999),
   };
 }
 
@@ -42,20 +57,12 @@ export function buildPeriodRange(period: PeriodType, custom?: DateRange | null):
     const sunday = new Date(monday);
     sunday.setDate(monday.getDate() + 6);
     return {
-      start: `${toLocalDateString(monday)}T00:00:00.000Z`,
-      end: `${toLocalDateString(sunday)}T23:59:59.999Z`,
+      start: dayRange(toLocalDateString(monday)).start,
+      end:   dayRange(toLocalDateString(sunday)).end,
     };
   }
 
-  if (period === 'MONTH') {
-    const month = toLocalMonthString(now);
-    const [y, m] = month.split('-').map(Number);
-    const last = String(lastDayOfMonth(y, m)).padStart(2, '0');
-    return {
-      start: `${month}-01T00:00:00.000Z`,
-      end: `${month}-${last}T23:59:59.999Z`,
-    };
-  }
+  if (period === 'MONTH') return monthRange(toLocalMonthString(now));
 
   if (period === 'CUSTOM' && custom) return custom;
 
@@ -92,4 +99,61 @@ export function isToday(dateStr: string): boolean {
 /** Retorna o último dia do mês */
 export function lastDayOfMonth(year: number, month: number): number {
   return new Date(year, month, 0).getDate();
+}
+
+/**
+ * Status efetivo de um ciclo de custo fixo. O status 'OVERDUE' nunca é gravado no banco —
+ * um ciclo pendente só é considerado vencido quando comparamos a data de vencimento com hoje.
+ */
+export function effectiveCycleStatus(
+  status: 'PENDING' | 'PAID' | 'OVERDUE',
+  dataVencimentoUtc: string
+): 'PENDING' | 'PAID' | 'OVERDUE' {
+  if (status === 'PAID') return 'PAID';
+  const today = toLocalDateString(new Date());
+  return dataVencimentoUtc.substring(0, 10) < today ? 'OVERDUE' : 'PENDING';
+}
+
+/** Rótulo amigável para o período de um resumo financeiro (usado nas telas de detalhe) */
+export function periodLabel(period: PeriodType): string {
+  if (period === 'TODAY') return 'Hoje';
+  if (period === 'WEEK')  return 'Esta Semana';
+  if (period === 'MONTH') return formatMonth(toLocalMonthString(new Date()));
+  return 'Período selecionado';
+}
+
+/**
+ * Intervalo equivalente ao período anterior (ontem / semana passada / mês passado),
+ * usado para comparativos. Retorna null para 'CUSTOM', que não tem um "anterior" definido.
+ */
+export function previousPeriodRange(period: PeriodType): DateRange | null {
+  const now = new Date();
+
+  if (period === 'TODAY') {
+    const yesterday = new Date(now);
+    yesterday.setDate(now.getDate() - 1);
+    return dayRange(toLocalDateString(yesterday));
+  }
+
+  if (period === 'WEEK') {
+    const day = now.getDay();
+    const mondayOffset = day === 0 ? -6 : 1 - day;
+    const thisMonday = new Date(now);
+    thisMonday.setDate(now.getDate() + mondayOffset);
+    const prevMonday = new Date(thisMonday);
+    prevMonday.setDate(thisMonday.getDate() - 7);
+    const prevSunday = new Date(prevMonday);
+    prevSunday.setDate(prevMonday.getDate() + 6);
+    return {
+      start: dayRange(toLocalDateString(prevMonday)).start,
+      end:   dayRange(toLocalDateString(prevSunday)).end,
+    };
+  }
+
+  if (period === 'MONTH') {
+    const prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    return monthRange(toLocalMonthString(prevMonthDate));
+  }
+
+  return null;
 }
