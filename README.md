@@ -47,7 +47,7 @@ O projeto nasceu como uma solução real para o dia a dia de uma barbearia: regi
 
 | Camada | Tecnologia |
 |---|---|
-| Framework | React Native 0.74 + Expo SDK 51 |
+| Framework | React Native 0.86 + Expo SDK 57 |
 | Linguagem | TypeScript (modo estrito) |
 | Navegação | React Navigation 6 (native-stack + bottom-tabs) |
 | Estado global | Zustand |
