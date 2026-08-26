@@ -94,6 +94,7 @@ export default function FixedCostFormScreen({ route, navigation }: Props) {
   };
 
   const handleDelete = () => {
+    if (!fixedCostId) return;
     Alert.alert(
       'Excluir custo fixo',
       `Excluir "${descricao}"? Isso também apaga todo o histórico de ciclos e pagamentos deste custo. Esta ação não pode ser desfeita.`,

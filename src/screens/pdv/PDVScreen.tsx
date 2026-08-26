@@ -156,7 +156,7 @@ export default function PDVScreen() {
             </AnimatedPressable>
           </View>
         ) : (
-          <FlatList
+          <FlatList<ServiceRow | ProductRow>
             data={tab === 'SERVICE' ? services : products}
             keyExtractor={(i) => i.id}
             numColumns={2}

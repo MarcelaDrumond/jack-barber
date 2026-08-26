@@ -5,6 +5,15 @@ import { createBottomTabNavigator }   from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { View, Text, StyleSheet } from 'react-native';
 import { navigationRef } from './navigationRef';
+import type {
+  RootStackParamList,
+  MainTabParamList,
+  DashboardStackParamList,
+  PDVStackParamList,
+  CaixaStackParamList,
+  ReportsStackParamList,
+  SettingsStackParamList,
+} from './params';
 import { useSettingsStore } from '../store/settingsStore';
 import { useUIStore }       from '../store/uiStore';
 import { theme } from '../design/theme';
@@ -47,8 +56,8 @@ import SaleEditModal            from '../screens/modals/SaleEditModal';
 import NotificationsModal       from '../screens/modals/NotificationsModal';
 import { ToastOverlay }        from '../components/Toast';
 
-const Root  = createNativeStackNavigator();
-const Tab   = createBottomTabNavigator();
+const Root  = createNativeStackNavigator<RootStackParamList>();
+const Tab   = createBottomTabNavigator<MainTabParamList>();
 const Stack = createNativeStackNavigator;
 
 const DARK_HEADER = {
@@ -59,7 +68,7 @@ const DARK_HEADER = {
 };
 
 function DashboardStack() {
-  const S = Stack();
+  const S = Stack<DashboardStackParamList>();
   return (
     <S.Navigator screenOptions={DARK_HEADER}>
       <S.Screen name="DashboardIndex" component={DashboardScreen} options={{ headerShown: false }} />
@@ -68,7 +77,7 @@ function DashboardStack() {
 }
 
 function PDVStack() {
-  const S = Stack();
+  const S = Stack<PDVStackParamList>();
   return (
     <S.Navigator screenOptions={DARK_HEADER}>
       <S.Screen name="PDVIndex"    component={PDVScreen}        options={{ headerShown: false }} />
@@ -80,7 +89,7 @@ function PDVStack() {
 }
 
 function CaixaStack() {
-  const S = Stack();
+  const S = Stack<CaixaStackParamList>();
   return (
     <S.Navigator screenOptions={DARK_HEADER}>
       <S.Screen name="CaixaIndex"    component={CaixaScreen}          options={{ title: 'Gestão de Caixa' }} />
@@ -91,7 +100,7 @@ function CaixaStack() {
 }
 
 function ReportsStack() {
-  const S = Stack();
+  const S = Stack<ReportsStackParamList>();
   return (
     <S.Navigator screenOptions={DARK_HEADER}>
       <S.Screen name="ReportsIndex" component={ReportsScreen}   options={{ title: 'Relatórios' }} />
@@ -103,7 +112,7 @@ function ReportsStack() {
 }
 
 function SettingsStack() {
-  const S = Stack();
+  const S = Stack<SettingsStackParamList>();
   return (
     <S.Navigator screenOptions={DARK_HEADER}>
       <S.Screen name="SettingsIndex"  component={SettingsScreen}      options={{ title: 'Configurações' }} />

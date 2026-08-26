@@ -57,6 +57,7 @@ export default function ServiceFormScreen({ route, navigation }: Props) {
   };
 
   const handleDelete = () => {
+    if (!serviceId) return;
     Alert.alert('Excluir serviço', 'Tem certeza?', [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Excluir', style: 'destructive', onPress: async () => {

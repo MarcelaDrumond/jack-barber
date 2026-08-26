@@ -58,6 +58,7 @@ export default function ProductFormScreen({ route, navigation }: Props) {
   };
 
   const handleDelete = () => {
+    if (!productId) return;
     Alert.alert('Excluir produto', 'Tem certeza?', [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Excluir', style: 'destructive', onPress: async () => {
