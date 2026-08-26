@@ -2,16 +2,6 @@
 
 **Aplicativo de gestão para barbearias** — PDV, controle de caixa, dashboard financeiro e relatórios executivos, 100% offline. Desenvolvido em React Native + Expo com TypeScript.
 
-<!--
-  Adicione aqui 3–4 screenshots do app lado a lado (Dashboard, PDV, Caixa, Relatório PDF).
-  Exemplo:
-  <p align="center">
-    <img src="docs/screenshot-dashboard.png" width="200" />
-    <img src="docs/screenshot-pdv.png" width="200" />
-    <img src="docs/screenshot-caixa.png" width="200" />
-  </p>
--->
-
 ![React Native](https://img.shields.io/badge/React%20Native-0.74-61DAFB?logo=react&logoColor=black)
 ![Expo](https://img.shields.io/badge/Expo-SDK%2051-000020?logo=expo&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
